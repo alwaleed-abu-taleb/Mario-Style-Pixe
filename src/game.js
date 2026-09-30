@@ -848,6 +848,17 @@ function drawHUD() {
   ctx.fillStyle = PAL.goldD; ctx.fillRect(CHG.x, CHG.y, CHG.w, CHG.h);
   ctx.fillStyle = PAL.goldL; ctx.fillRect(CHG.x + 1, CHG.y + 1, CHG.w - 2, CHG.h - 2);
   text(ctx, "CHG", CHG.x + 2, CHG.y + 4, 1, PAL.black);
+  // scan-bridge popup (src/scan-bridge.js): "TEMPLATE SCANNED!" or the failure
+  // text, centered under the bar; life ticks down here, 3s at 60fps.
+  const sm = window.scanMessage;
+  if (sm) {
+    const w = sm.text.length * 6 - 1;
+    const x = Math.floor((VW - w) / 2), y = 34;
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x - 3, y - 2, w + 6, 11);
+    const col = sm.text.charAt(0) === "T" ? PAL.goldL : PAL.red;   // success vs failure
+    text(ctx, sm.text, x, y, 1, col, PAL.black);
+    if (--sm.life <= 0) window.scanMessage = null;
+  }
 }
 
 function keycap(x, y, w, label, arrow) {

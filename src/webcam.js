@@ -230,6 +230,20 @@ function drawWebcam() {
       text(ctx, "CAMERA DENIED", Math.floor(VW / 2 - 78), 122, 2, PAL.red, PAL.black);
     } else wcDeniedUntil = 0;
   }
+
+  // scan-bridge (src/scan-bridge.js) states, drawn here on the title scene:
+  // "SCANNING..." while the vision request is in flight, then the result popup
+  // (game.js drawHUD takes over ticking/drawing it once a game starts).
+  if (window.scanLoading) {
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, 0, VW, VH);
+    text(ctx, "SCANNING...", Math.floor(VW / 2 - 59), 122, 2, PAL.goldL, PAL.black);
+  } else if (window.scanMessage) {
+    const sm = window.scanMessage;
+    const w = (sm.text.length - 1) * 12 + 10;          // scale 2 char width
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, 0, VW, VH);
+    text(ctx, sm.text, Math.floor((VW - w) / 2), 122, 2,
+         sm.text.charAt(0) === "T" ? PAL.goldL : PAL.red, PAL.black);
+  }
 }
 
 // own rAF loop, registered after color-picker.js's so this draws on top of
