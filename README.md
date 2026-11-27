@@ -1,5 +1,11 @@
 # PIXEL HERO — 16-Bit Platformer & Physical Template Arcade
 
+[![Play Live Demo](https://img.shields.io/badge/Play_Live-GitHub_Pages-f59e0b?style=for-the-badge&logo=gamepad&logoColor=white)](https://alwaleed-abu-taleb.github.io/Mario-Style-Pixe/)
+![JavaScript](https://img.shields.io/badge/JavaScript-Canvas_2D_%26_WebAudio-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)
+![Python OpenCV](https://img.shields.io/badge/Python-OpenCV_Vision-3776ab?style=for-the-badge&logo=python&logoColor=white)
+![ESP32](https://img.shields.io/badge/ESP32-Arcade_Hardware-e7352c?style=for-the-badge&logo=espressif&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+
 > **"There is no Mario, You are Mario ❤️"**
 
 A lightweight, zero-dependency 16-bit style browser platformer where **you** paint and bring your own Hero and Monsters to life — directly inside the title screen customizer, via webcam using a printable paper template and Python OpenCV vision, or on physical **ESP32 Arcade Hardware**.
@@ -16,7 +22,7 @@ A lightweight, zero-dependency 16-bit style browser platformer where **you** pai
 - **4 Classic Themed Worlds (`1-1` to `1-4`):** Hand-crafted progression from Overworld Grasslands to Underground Caverns, Sunset Sky Bridges, and Bowser's Lava Castle.
 - **Responsive Desktop, Mobile & Fullscreen:** Crisp `480×272` pixel-art canvas that scales cleanly to phones, tablets, laptops, and fullscreen (`F` key / `FULL` touch button) while keeping the title UI and name input intact.
 - **100% Procedural Graphics & Chiptune Audio:** Every sprite, tile, sound effect, and 2-voice chiptune soundtrack is generated in pure JavaScript (`Canvas 2D` + `Web Audio API`) with zero external asset downloads.
-- **ESP32 Arcade Hardware (`firmware/`):** Optional hardware bridge for **ESP32-CAM** snapshot scanning and a 3-button **ESP32 WebSocket Gamepad**.
+- **ESP32 Arcade Hardware (`firmware/`):** Optional hardware bridge for **ESP32-CAM** snapshot scanning and a 3-button **ESP32 WebSocket Gamepad** — see the [Arcade Hardware Guide](docs/arcade-hardware.md).
 
 ---
 
@@ -116,7 +122,9 @@ python scan_server.py
 ├── templates/
 │   ├── hero_template_printable.png  # Printable paper coloring template with fiducials
 │   └── hero.png                     # Pre-learned OpenCV silhouette reference
-├── docs/images/                # README showcase screenshots & sprite/world collages
+├── docs/
+│   ├── arcade-hardware.md      # ESP32 wiring & hardware setup guide
+│   └── images/                 # README showcase screenshots & sprite/world collages
 ├── generate_templates.py       # Printable template generator
 ├── scan_server.py              # Flask + flask-sock server (/scan, /ws, /health)
 ├── vision_scanner.py           # OpenCV 5-zone paper template color extractor

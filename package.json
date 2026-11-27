@@ -1,10 +1,11 @@
 {
-  "name": "pixel-hero-verify",
-  "version": "3.0.0",
+  "name": "pixel-hero",
+  "version": "1.0.0",
   "private": true,
-  "description": "Phase 3 'Scan -> Play' verification harness for the pixel-hero project.",
+  "description": "16-bit browser platformer with real-time hero/monster customizer, Python OpenCV paper-template camera scanner, and ESP32 arcade controller",
   "scripts": {
-    "verify": "node verify.js"
+    "verify": "node verify.js",
+    "verify:title": "node title-verify.js"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0"

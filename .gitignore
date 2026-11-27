@@ -6,4 +6,5 @@ firmware/*/.pio/
 .kilo/
 title-before.png
 title-after.png
+title-fixed.png
 title-probe.js
