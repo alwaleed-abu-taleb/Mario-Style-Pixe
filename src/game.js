@@ -994,7 +994,7 @@ function render() {
 
   if (!((player.star > 0 || player.iFrames > 0) && frame % 6 < 2)) {
     const img = heroFrame();
-    drawSpriteC(img, player.x - 3, player.y - 4, player.face < 0 && !player.dead);
+    drawSpriteC(img, player.x + (player.w - img.width) / 2, player.y + player.h - img.height, player.face < 0 && !player.dead);
   }
 
   for (const pt of parts) { ctx.fillStyle = pt.col; ctx.fillRect(Math.floor(pt.x - camX), Math.floor(pt.y), pt.size, pt.size); }
@@ -1200,7 +1200,10 @@ function renderTitle() {
     ctx.drawImage(TILES.groundFill, x, gx + T);
   }
   const bob = Math.sin(frame / 30) * 2;            // hero cameo (left ground, below MODE button)
-  ctx.drawImage(HERO_SET.idle, 34, Math.floor(gx - 52 + bob), 32, 52);
+  const cameo = HERO_SET.idle;
+  const cameoH = 54;
+  const cameoW = Math.round(cameo.width * (cameoH / cameo.height));
+  ctx.drawImage(cameo, Math.round(50 - cameoW / 2), Math.floor(gx - cameoH + bob), cameoW, cameoH);
 
   // giant bouncing logo, letter by letter
   const logo = "PIXEL HERO";

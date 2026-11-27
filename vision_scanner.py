@@ -86,10 +86,11 @@ CLASSIFY_SIZE = 600             # canvas used to compare line-art shapes
 ZONES = {
     # standing figure, portrait page
     "hero": {
-        "hair":  (0.00, 0.13, 0.30, 0.70),
-        "head":  (0.13, 0.26, 0.25, 0.75),
-        "body":  (0.26, 0.63, 0.20, 0.80),
-        "legs":  (0.63, 1.00, 0.25, 0.75),
+        "hair":  (0.00, 0.17, 0.25, 0.75),
+        "head":  (0.17, 0.32, 0.25, 0.75),
+        "body":  (0.32, 0.64, 0.18, 0.82),
+        "legs":  (0.64, 0.84, 0.25, 0.75),
+        "shoes": (0.84, 0.99, 0.22, 0.78),
     },
     "mushroom": {
         "cap":   (0.00, 0.45, 0.10, 0.90),
@@ -629,17 +630,21 @@ def synth_template(kind: str, w: int = 900, h: int = 1200, colored: bool = True)
 
     if kind == "hero":
         if colored:
-            cv2.rectangle(img, (X(.42), Y(.63)), (X(.49), Y(.97)), (40, 48, 208), -1)     # #d03028
-            cv2.rectangle(img, (X(.51), Y(.63)), (X(.58), Y(.97)), (40, 48, 208), -1)
-            cv2.rectangle(img, (X(.30), Y(.26)), (X(.70), Y(.66)), (219, 152, 52), -1)    # #3498db
-            cv2.circle(img, (cx, Y(.195)), int(qw * .09), (144, 192, 248), -1)            # #f8c090
-            cv2.ellipse(img, (cx, Y(.065)), (int(qw * .10), int(qh * .055)), 0, 0, 360,
-                        (32, 26, 28), -1)                                                # #1c1a20
-        cv2.rectangle(img, (X(.42), Y(.63)), (X(.49), Y(.97)), ink, 3)
-        cv2.rectangle(img, (X(.51), Y(.63)), (X(.58), Y(.97)), ink, 3)
-        cv2.rectangle(img, (X(.30), Y(.26)), (X(.70), Y(.66)), ink, 3)
-        cv2.circle(img, (cx, Y(.195)), int(qw * .09), ink, 3)
-        cv2.ellipse(img, (cx, Y(.065)), (int(qw * .10), int(qh * .055)), 0, 0, 360, ink, 3)
+            cv2.rectangle(img, (X(.36), Y(.85)), (X(.48), Y(.96)), (30, 180, 245), -1)     # #f5b41e
+            cv2.rectangle(img, (X(.52), Y(.85)), (X(.66), Y(.96)), (30, 180, 245), -1)
+            cv2.rectangle(img, (X(.39), Y(.65)), (X(.48), Y(.83)), (40, 48, 208), -1)      # #d03028
+            cv2.rectangle(img, (X(.52), Y(.65)), (X(.61), Y(.83)), (40, 48, 208), -1)
+            cv2.rectangle(img, (X(.28), Y(.33)), (X(.72), Y(.62)), (219, 152, 52), -1)     # #3498db
+            cv2.circle(img, (cx, Y(.245)), int(qw * .08), (144, 192, 248), -1)             # #f8c090
+            cv2.ellipse(img, (cx, Y(.10)), (int(qw * .11), int(qh * .055)), 0, 0, 360,
+                        (32, 26, 28), -1)                                                  # #1c1a20
+        cv2.rectangle(img, (X(.36), Y(.85)), (X(.48), Y(.96)), ink, 3)
+        cv2.rectangle(img, (X(.52), Y(.85)), (X(.66), Y(.96)), ink, 3)
+        cv2.rectangle(img, (X(.39), Y(.65)), (X(.48), Y(.83)), ink, 3)
+        cv2.rectangle(img, (X(.52), Y(.65)), (X(.61), Y(.83)), ink, 3)
+        cv2.rectangle(img, (X(.28), Y(.33)), (X(.72), Y(.62)), ink, 3)
+        cv2.circle(img, (cx, Y(.245)), int(qw * .08), ink, 3)
+        cv2.ellipse(img, (cx, Y(.10)), (int(qw * .11), int(qh * .055)), 0, 0, 360, ink, 3)
 
     elif kind == "mushroom":
         cap_c = (cx, Y(.24))
@@ -716,7 +721,7 @@ def run_selftest() -> int:
 
     expected = {
         "hero": {"head": (144, 192, 248), "hair": (32, 26, 28),
-                 "body": (219, 152, 52), "legs": (40, 48, 208)},
+                 "body": (219, 152, 52), "legs": (40, 48, 208), "shoes": (30, 180, 245)},
     }
     ok = True
     for kind in _SYNTH_KINDS:

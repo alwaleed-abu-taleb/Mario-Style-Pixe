@@ -1,15 +1,16 @@
 "use strict";
 // ------------------------------------------------------------------ character data
-// Data-driven hero appearance. applyCharacterData() re-bakes the hero sprite
-// set from a color table; game.js consumes HERO_SET through this shared
-// binding (rebuilt on every startGame). character-data.js must load after
-// assets.js (PAL + bakeHeroSet) and before game.js.
+// Data-driven hero appearance supporting multiple roster heroes (Luma, Zephyr, Sage).
+// applyCharacterData() re-bakes HERO_SET, HERO_G (star flash), and HEAD_ICON
+// from CharacterData.hero + CharacterData.colors; character-data.js loads after
+// assets.js & hero-sprites.js and before color-picker.js & game.js.
 const CharacterData = {
   type: "hero",
+  hero: "hero",
   colors: {
     head: "#f8c090",
-    hair: "#1c1a20",
-    body: "#f0f0f0",
+    hair: "#4a3728",
+    body: "#3498db",
     legs: "#2c3e50",
     belt: "#fcc000",
     shoes: "#d03028"
@@ -36,37 +37,64 @@ function liftHex(hex, amount) {
   return toHex(r + (255 - r) * amount, g + (255 - g) * amount, b + (255 - b) * amount);
 }
 
-let HERO_SET = bakeHeroSet(PAL);   // default bake; replaced by applyCharacterData
+function buildRosterPal(c) {
+  return {
+    O: "#181624",
+    Z: "#f8f8f8",
+    S: c.head, s: shadeHex(c.head, 0.80),
+    H: c.hair, h: shadeHex(c.hair, 0.72), u: liftHex(c.hair, 0.28),
+    W: c.body, w: shadeHex(c.body, 0.72), L: liftHex(c.body, 0.28),
+    R: c.legs, r: shadeHex(c.legs, 0.70),
+    F: c.shoes, f: shadeHex(c.shoes, 0.70), g: liftHex(c.shoes, 0.26),
+    Y: c.belt || "#fcc000", y: "#d88628",
+  };
+}
+
+let HERO_SET = null;
 
 function applyCharacterData(data) {
-  const c = (data && data.colors) || CharacterData.colors;
-  const head = c.head || "#f8c090";
-  const hair = c.hair || "#1c1a20";
-  const body = c.body || "#f0f0f0";
-  const legs = c.legs || "#2c3e50";
-  const shoes = c.shoes || "#d03028";
-  const belt = c.belt || "#fcc000";
-  const pal = Object.assign({}, PAL, {
-    skin: head,
-    skinD: shadeHex(head, 0.82),
-    hair: hair,
-    hairL: liftHex(hair, 0.24),
-    tank: body,
-    tankD: shadeHex(body, 0.74),
-    tankL: liftHex(body, 0.22),
-    red: legs,
-    redD: shadeHex(legs, 0.68),
-    shoes: shoes,
-    shoesD: shadeHex(shoes, 0.68),
-    belt: belt,
-    beltD: "#2c2420",
-  });
-  HERO_SET = bakeHeroSet(pal);
-  if (typeof HEAD_ICON_MAP !== "undefined") {
-    HEAD_ICON = bakeMap(HEAD_ICON_MAP, heroPal(pal));
+  const d = data || CharacterData;
+  const heroKey = (d.hero && typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[d.hero]) ? d.hero : "hero";
+  const roster = typeof HERO_ROSTER !== "undefined" ? HERO_ROSTER[heroKey] : null;
+  const c = Object.assign({}, roster ? roster.defaults : {}, d.colors || {});
+
+  if (roster) {
+    const pal = buildRosterPal(c);
+    const fr = roster.frames;
+    HERO_SET = {
+      idle: bakeMap(fr.idle, pal),
+      run1: bakeMap(fr.run1, pal),
+      run2: bakeMap(fr.run2, pal),
+      run3: bakeMap(fr.run3, pal),
+      jump: bakeMap(fr.jump, pal),
+      fall: bakeMap(fr.fall, pal),
+    };
+    const starPal = buildRosterPal({
+      head: "#fff0c0", hair: "#f8d020", body: "#fff8b0", legs: "#e0a800", shoes: "#ffffff", belt: "#ffffff",
+    });
+    HERO_G = {
+      idle: bakeMap(fr.idle, starPal),
+      run1: bakeMap(fr.run1, starPal),
+      run2: bakeMap(fr.run2, starPal),
+      run3: bakeMap(fr.run3, starPal),
+      jump: bakeMap(fr.jump, starPal),
+      fall: bakeMap(fr.fall, starPal),
+    };
+    // Update HUD mini head icon from the top portion of the active hero's idle sprite
+    HEAD_ICON = bake(9, 9, ctx => {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(HERO_SET.idle, 0, 0, HERO_SET.idle.width, Math.min(18, HERO_SET.idle.height), 0, 0, 9, 9);
+    });
+  } else {
+    const pal = Object.assign({}, PAL, {
+      skin: c.head, hair: c.hair, tank: c.body, red: c.legs, shoes: c.shoes,
+    });
+    HERO_SET = bakeHeroSet(pal);
+    HERO_G = bakeHeroSet(PAL_GOLD);
   }
   return HERO_SET;
 }
+applyCharacterData(CharacterData);
 
 // ------------------------------------------------------------------ monster data
 // Data-driven enemy appearance, mirroring the hero interface above. Each kind

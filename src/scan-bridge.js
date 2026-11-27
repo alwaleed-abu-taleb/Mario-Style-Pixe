@@ -40,12 +40,12 @@ function scanApply(result) {
     Object.entries(result.colors || {}).filter(([, v]) => v !== null)
   );
   if (kind === "hero") {
-    // Merge into the live character state (the same store the color picker
-    // writes to) so an unpainted zone keeps its current color, then re-bake
-    // from the full merged set. startGame() re-applies CharacterData, so this
-    // is also what carries the scanned colors into the game itself.
+    // Switch to the dedicated customizable Main Hero and merge the scanned
+    // zones so any unpainted zone preserves its current color.
+    CharacterData.hero = "hero";
     Object.assign(CharacterData.colors, colors);
     applyCharacterData(CharacterData);
+    if (typeof saveColors === "function") saveColors();
     SFX.power();
   } else if (kind === "goomba" || kind === "koopa") {
     MonsterData.type = kind;                     // the last scanned kind stays active

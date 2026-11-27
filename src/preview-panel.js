@@ -1,14 +1,12 @@
 "use strict";
 // ------------------------------------------------------------------ preview panel
-// Title-screen live preview (state === TITLE): shows the hero and the monster
-// in their current colors, both idle-animated. Reads HERO_SET and
-// MONSTER_SPRITES fresh every frame, so applyCharacterData()/applyMonsterData()
-// updates appear instantly. Drawn on the canvas only -- no HTML elements.
-// Called from the end of renderTitle() in game.js.
+// Title-screen live preview (state === TITLE): shows the chosen hero and the
+// monster in their current colors, both idle-animated. Reads HERO_SET and
+// MONSTER_SPRITES fresh every frame, so hero/color updates appear instantly.
+// Drawn on the canvas only -- no HTML elements. Called from renderTitle() in game.js.
 
 const PP_W = 136, PP_H = 100;   // panel size; sits cleanly above the 16px bottom powerup bar
 const PP_SCALE = 3;
-const PP_HERO_W = 16 * PP_SCALE, PP_HERO_H = 26 * PP_SCALE;                 // 48x78
 const PP_MON_W = 16 * PP_SCALE, PP_MON_H = 16 * PP_SCALE;                   // 48x48
 
 function drawPreviewPanel() {
@@ -23,24 +21,30 @@ function drawPreviewPanel() {
   ctx.fillRect(px, py, 1, ph);                 // left
   ctx.fillRect(px + pw - 1, py, 1, ph);        // right
 
-  // ---- columns: hero left, monster right, bottoms aligned
-  const hx = px + 8, mx = px + pw - 8 - PP_MON_W;
+  // ---- hero sizing: aspect-preserved inside left half (max 64x76)
+  const hImg = HERO_SET.idle;
+  const hScale = Math.min(64 / hImg.width, 76 / hImg.height);
+  const hw = Math.round(hImg.width * hScale), hh = Math.round(hImg.height * hScale);
+  const hx = px + 4 + Math.floor((64 - hw) / 2);
+  const mx = px + pw - 8 - PP_MON_W;
   const feet = py + ph - 3;                    // shared baseline (3px pad)
-  const hy = feet - PP_HERO_H, my = feet - PP_MON_H;
+  const hy = feet - hh, my = feet - PP_MON_H;
   const labelY = py + 4;
 
   // soft drop shadows under each subject
   ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.fillRect(hx + 6, feet - 2, PP_HERO_W - 12, 2);
+  ctx.fillRect(hx + 4, feet - 2, Math.max(8, hw - 8), 2);
   ctx.fillRect(mx + 6, feet - 2, PP_MON_W - 12, 2);
 
-  // ---- labels (5x7 bitmap font, centered over each column)
-  text(ctx, "YOUR HERO",  hx + PP_HERO_W / 2 - 27, labelY, 1, PAL.goldL, PAL.black);
-  text(ctx, "MONSTER",    mx + PP_MON_W / 2 - 18, labelY, 1, PAL.goldL, PAL.black);
+  // ---- labels (active hero name on left, monster on right)
+  const heroLabel = (typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[CharacterData.hero])
+    ? HERO_ROSTER[CharacterData.hero].label : "HERO";
+  text(ctx, heroLabel, px + 36 - Math.floor((heroLabel.length * 6 - 1) / 2), labelY, 1, PAL.goldL, PAL.black);
+  text(ctx, "MONSTER", mx + PP_MON_W / 2 - 18, labelY, 1, PAL.goldL, PAL.black);
 
   // ---- hero: gentle float (matches the title hero's cadence)
   const heroBob = Math.sin(frame / 30) * 2;
-  ctx.drawImage(HERO_SET.idle, Math.floor(hx), Math.floor(hy + heroBob), PP_HERO_W, PP_HERO_H);
+  ctx.drawImage(hImg, Math.floor(hx), Math.floor(hy + heroBob), hw, hh);
 
   // ---- monster: walk-frame cycle + float on the opposite phase
   const mSet = MONSTER_SPRITES[MonsterData.type] || MONSTER_SPRITES.goomba || {};

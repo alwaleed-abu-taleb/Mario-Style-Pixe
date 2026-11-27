@@ -75,6 +75,8 @@ const FONT = {
   '(':["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
   ')':[".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
   "'":["..#..", "..#..", ".....", ".....", ".....", ".....", "....."],
+  '<':["...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#."],
+  '>':[".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..."],
 };
 function text(dr, s, x, y, sc, col, shadow) {
   sc = sc || 1;
@@ -106,28 +108,28 @@ function bakeMap(rows, pal) {
   });
 }
 
-// ----- hero: redesigned 16-bit head + 6 body frames (16x26 total) -----
-// Cool shades with cyan glass glint, styled hair with highlight, jacket/tee,
-// belt, distinct legs, and customizable sneakers.
+// ----- hero: Pixel Explorer 16-bit head + 6 body frames (16x26 total) -----
+// Explorer cap with brim & gold badge, expressive 16-bit eyes, flowing scarf,
+// shaded jacket, belt, distinct legs, and sneakers (facing right by default).
 const HEAD_MAP = [
-"....HHHHHHHH....",
-"...HHhhHHHHHH...",
-"..HHhhHHHHHHHH..",
-"..HHHHHHHHHHHH..",
-".HHHHHHHHHHHHHH.",
-".HHSSSSSSSSSSHH.",
-".HKKKKKKKKKKKKH.",
-".HKGKKKSSKKGKKH.",
-".HKKKKKSSKKKKKH.",
-".HSSSSSSSSSSSSH.",
-".HsSSSSmmSSSSsH.",
-"..sSSSSSSSSSSs..",
-"...ssssssssss...",
+"....LLLLLLL.....",
+"...LWWWWWWWW....",
+"..WWWWWWWWYWW...",
+"..wwwwwwwwwwwww.",
+"..HHhhSSSSSSSS..",
+"..HHhSSSEZSSEZ..",
+".HHHSSSSEESSEE..",
+".HHHSSSSSSSSSS..",
+"..HHSSSSSSSSmS..",
+"..HsSSSSSSSSs...",
+"...sSSSSSSSSs...",
+"....ssssssss....",
+"................",
 ];
 const BODY_IDLE = [
-"....ssssssss....",
+"...FFFFFFFF.....",
+"..ffFFFFFFFf....",
 "..LLWWWWWWWWLL..",
-".SWWWWWWWWWWWWS.",
 ".SWWWWWWWWWWWWS.",
 ".sWwwwwwwwwwwWs.",
 "..sBBBBYYBBBBs..",
@@ -140,10 +142,10 @@ const BODY_IDLE = [
 "..ZZZZ....ZZZZ..",
 ];
 const BODY_RUN1 = [
-"....ssssssss....",
+".ffffFFFFFF.....",
+"..fFFFFFFFFf....",
 "..LLWWWWWWWWLL..",
 ".SWWWWWWWWWWWWS.",
-"..WWWWWWWWWWWWS.",
 "..swwwwwwwwwws..",
 "...BBBBYYBBBB...",
 "...RRRRRRRRRR...",
@@ -155,9 +157,9 @@ const BODY_RUN1 = [
 "ZZZZ........ZZZZ",
 ];
 const BODY_RUN2 = [
-"....ssssssss....",
+"..fffFFFFFF.....",
+"...FFFFFFFFf....",
 "...LLWWWWWWLL...",
-"..SWWWWWWWWWWS..",
 "..SWWWWWWWWWWS..",
 "...wwwwwwwwww...",
 "...BBBBYYBBBB...",
@@ -170,9 +172,9 @@ const BODY_RUN2 = [
 "...ZZZZ..ZZZZ...",
 ];
 const BODY_RUN3 = [
-"....ssssssss....",
+".ffffFFFFFF.....",
+"..fFFFFFFFFf....",
 "..LLWWWWWWWWLL..",
-".SWWWWWWWWWWWWS.",
 ".SWWWWWWWWWWWW..",
 "..swwwwwwwwwws..",
 "...BBBBYYBBBB...",
@@ -185,9 +187,9 @@ const BODY_RUN3 = [
 ".ZZZZ......ZZZZ.",
 ];
 const BODY_JUMP = [
-"..SSssssssssSS..",
-".SLLWWWWWWWWLLS.",
-"..SWWWWWWWWWWS..",
+".SS.FFFFFFFF.SS.",
+"ffSLLWWWWWWLLS..",
+"...WWWWWWWWWW...",
 "...WWWWWWWWWW...",
 "...wwwwwwwwww...",
 "...BBBBYYBBBB...",
@@ -200,8 +202,8 @@ const BODY_JUMP = [
 "................",
 ];
 const BODY_FALL = [
-".SS.ssssssss.SS.",
-"..SLWWWWWWWWLS..",
+".SSffffFFFFFFSS.",
+"..SLLWWWWWWLLS..",
 "...WWWWWWWWWW...",
 "...WWWWWWWWWW...",
 "...wwwwwwwwww...",
@@ -216,13 +218,13 @@ const BODY_FALL = [
 ];
 function heroPal(p) {
   return {
-    H: p.hair, h: p.hairL || "#3e3c4c",
-    K: p.glass || "#141620", G: p.glassG || "#7ae8ff",
+    H: p.hair, h: p.hairL || "#6a523e",
+    E: "#181a28", K: p.glass || "#141620", G: p.glassG || "#7ae8ff",
     S: p.skin, s: p.skinD || "#d49b6a", m: p.mouth || "#d96b6b",
-    W: p.tank, w: p.tankD || "#b8c0cc", L: p.tankL || "#ffffff",
+    W: p.tank, w: p.tankD || "#b8382c", L: p.tankL || "#f47a6e",
     B: p.beltD || "#302820", Y: p.belt || PAL.gold,
     R: p.red, r: p.redD || "#1a2530",
-    F: p.shoes || "#d03028", f: p.shoesD || "#8c1410", Z: "#f2f4f8",
+    F: p.shoes || "#f39c12", f: p.shoesD || "#b87308", Z: "#f8f8f8",
   };
 }
 function bakeHeroFrame(body, p) {
@@ -238,16 +240,16 @@ function bakeHeroSet(p) {
     jump: bakeHeroFrame(BODY_JUMP, p), fall: bakeHeroFrame(BODY_FALL, p),
   };
 }
-const HERO_G = bakeHeroSet(PAL_GOLD);   // star-flash variant (base set lives in character-data.js)
+let HERO_G = bakeHeroSet(PAL_GOLD);   // star-flash variant (updated by applyCharacterData)
 const HEAD_ICON_MAP = [
-".HHHHHH.",
-"HHhHHHHH",
-"HSSSSSSH",
-"HKKKKKKH",
-"HKGKKGKH",
-"HSSSSSSH",
-".HSmmSH.",
-"..ssss..",
+".LLLLL..",
+"WWWWYWW.",
+"wwwwwwww",
+"HHSSESS.",
+"HSSSEZS.",
+"HSSSSSm.",
+".sSSSSs.",
+"..FFFF..",
 ];
 let HEAD_ICON = bakeMap(HEAD_ICON_MAP, heroPal(PAL));
 

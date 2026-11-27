@@ -1,20 +1,18 @@
 "use strict";
 // ------------------------------------------------------------------ color picker
-// Title-screen hero + monster customizer (state === TITLE / window.gameState === 0).
-// Left column (HERO):    HEAD / HAIR / BODY / LEGS
+// Title-screen hero + monster customizer & hero roster switcher (state === TITLE).
+// Left column (HERO):    HEAD / HAIR / BODY / LEGS / SHOES
 // Right column (MONSTER): BODY / FACE / TRIM / EYES
-// Clicking any swatch opens a 2x5 flyout of 10 preset colors next to its column.
-// Picking a color updates HERO_SET or MONSTER_SPRITES live on the title screen
-// and persists under localStorage keys "pixelhero_colors" and "pixelhero_monster_colors".
-// Tapping the monster inside the bottom-right preview panel also toggles preview
-// between Goomba and Koopa.
+// Hero switcher button (< LUMA > / < ZEPHYR > / < SAGE >) sits under the left
+// hero cameo (x=6, y=241) and clicking the hero cameo or preview hero also cycles.
+// Clicking the monster inside the bottom-right preview panel cycles Goomba <-> Koopa.
 
 const PICKER_COLORS = {
-  head:  ["#f8c090", "#ffd5b0", "#c8803a", "#8b4513", "#f0e0c8", "#ffe4b5", "#deb887", "#d2691e", "#8d5524", "#4a2512"],
-  hair:  ["#1c1a20", "#4a3728", "#8b4513", "#c8a060", "#f8d060", "#d4a017", "#800000", "#ff4500", "#c0c0c0", "#ffffff"],
-  body:  ["#f0f0f0", "#3498db", "#e74c3c", "#2ecc71", "#9b59b6", "#f39c12", "#1abc9c", "#e67e22", "#34495e", "#ff6b6b"],
-  legs:  ["#2c3e50", "#d03028", "#27ae60", "#8e44ad", "#c0392b", "#1a252f", "#196f3d", "#6c3483", "#922b21", "#154360"],
-  shoes: ["#d03028", "#1c1a20", "#f0f0f0", "#f39c12", "#3498db", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#8b4513"],
+  head:  ["#f8c090", "#ffd5b0", "#f8c840", "#c8803a", "#8b4513", "#f0e0c8", "#ffe4b5", "#deb887", "#8d5524", "#4a2512"],
+  hair:  ["#1e889a", "#e84550", "#4e4c92", "#1c1a20", "#4a3728", "#8b4513", "#f8d060", "#2ecc71", "#c0c0c0", "#ffffff"],
+  body:  ["#f8c43c", "#1f263e", "#b83834", "#f0f0f0", "#3498db", "#e74c3c", "#2ecc71", "#9b59b6", "#1abc9c", "#e67e22"],
+  legs:  ["#183a62", "#2c4c80", "#3e466e", "#2c3e50", "#d03028", "#27ae60", "#8e44ad", "#1a252f", "#196f3d", "#6c3483"],
+  shoes: ["#d03028", "#22b8c4", "#8e4a26", "#f39c12", "#1c1a20", "#f0f0f0", "#3498db", "#2ecc71", "#9b59b6", "#e67e22"],
 };
 const MONSTER_PICKER_COLORS = {
   body: ["#a04810", "#30b030", "#e74c3c", "#8e44ad", "#2980b9", "#d35400", "#16a085", "#c0392b", "#f39c12", "#2c3e50"],
@@ -29,7 +27,8 @@ const PART_LABELS = { head: "HEAD", hair: "HAIR", body: "BODY", legs: "LEGS", sh
 const MPART_ORDER = ["body", "face", "dark", "eyes"];
 const MPART_LABELS = { body: "BODY", face: "FACE", dark: "TRIM", eyes: "EYES" };
 
-const LS_KEY = "pixelhero_colors";
+const LS_KEY_PFX = "pixelhero_colors_";
+const LS_HERO_KEY = "pixelhero_hero";
 const LS_MKEY = "pixelhero_monster_colors";
 
 // ---- layout (internal 480x272 resolution) ------------------------------
@@ -44,19 +43,25 @@ const MCP_PANEL_X = 414, MCP_PANEL_W = 62;
 const MCP_BOX_X = 418, MCP_BOX = 14, MCP_ROW_PITCH = 19, MCP_ROW_Y = 70, MCP_LABEL_X = 438;
 const MCP_FLY_X = 376, MCP_CELL_X = 380;
 
+// Hero switcher button below left cameo (sits cleanly on dirt above the y=256 powerup bar)
+const HERO_SW_BTN = { x: 6, y: 241, w: 86, h: 13 };
+
 const CP_HIT_PAD = 2;                 // grow boxes + labels into tappable rows
 
 let cpTarget = null;                  // "hero" | "monster" | null
 let cpPart = null;                    // currently open part key, or null
-let cpHover = null;                   // { side, kind: "swatch"|"cell"|"mtype", i }
+let cpHover = null;                   // { side, kind, i }
 let cpFlash = 0;                      // apply-feedback pulse, in frames
 let cpT = 0;                          // local frame counter
 let cpLoopOn = false;
 
 // ---- persistence -------------------------------------------------------
-function loadColors() {
+function loadHeroColors(heroKey) {
+  const roster = typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[heroKey];
+  const base = roster ? roster.defaults : CharacterData.colors;
+  Object.assign(CharacterData.colors, base);
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) {}
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY_PFX + heroKey)); } catch (e) {}
   if (saved && typeof saved === "object") {
     for (const part of PART_ORDER) {
       const v = saved[part];
@@ -64,6 +69,15 @@ function loadColors() {
         CharacterData.colors[part] = v.toLowerCase();
     }
   }
+}
+
+function loadColors() {
+  try {
+    const h = localStorage.getItem(LS_HERO_KEY);
+    if (h && typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[h]) CharacterData.hero = h;
+  } catch (e) {}
+  loadHeroColors(CharacterData.hero);
+
   let msaved = null;
   try { msaved = JSON.parse(localStorage.getItem(LS_MKEY)); } catch (e) {}
   if (msaved && typeof msaved === "object") {
@@ -84,7 +98,8 @@ function loadColors() {
 }
 function saveColors() {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({
+    localStorage.setItem(LS_HERO_KEY, CharacterData.hero);
+    localStorage.setItem(LS_KEY_PFX + CharacterData.hero, JSON.stringify({
       head: CharacterData.colors.head, hair: CharacterData.colors.hair,
       body: CharacterData.colors.body, legs: CharacterData.colors.legs,
       shoes: CharacterData.colors.shoes,
@@ -101,7 +116,7 @@ function saveMonsterColors() {
   } catch (e) {}
 }
 
-// restore saved colors before game.js renders its first title frame
+// restore saved hero & colors before game.js renders its first title frame
 loadColors();
 applyCharacterData(CharacterData);
 
@@ -130,9 +145,26 @@ function cpCellHit(p, j, side) {             // palette cell + padding
   const pos = cpCellPos(j, side);
   return cpRectHit(p, pos.x - CP_HIT_PAD, pos.y - CP_HIT_PAD, CP_CELL + CP_HIT_PAD * 2, CP_CELL + CP_HIT_PAD * 2);
 }
+function cpHeroSwitchHit(p) {
+  return cpRectHit(p, HERO_SW_BTN.x - CP_HIT_PAD, HERO_SW_BTN.y - CP_HIT_PAD, HERO_SW_BTN.w + CP_HIT_PAD * 2, HERO_SW_BTN.h + CP_HIT_PAD * 2) ||
+         cpRectHit(p, 22, 184, 56, 56) ||
+         cpRectHit(p, 342, 155, 66, 100);
+}
 // Monster sprite box inside the bottom-right preview panel (tappable to toggle Goomba <-> Koopa)
 function cpMonsterPreviewHit(p) {
   return cpRectHit(p, 412, 155, 64, 100);
+}
+
+function cpCycleHero(dir) {
+  if (typeof HERO_ORDER === "undefined") return;
+  const idx = HERO_ORDER.indexOf(CharacterData.hero);
+  const next = HERO_ORDER[(idx + (dir || 1) + HERO_ORDER.length) % HERO_ORDER.length];
+  CharacterData.hero = next;
+  loadHeroColors(next);
+  applyCharacterData(CharacterData);
+  try { localStorage.setItem(LS_HERO_KEY, next); } catch (e) {}
+  cpFlash = 26;
+  SFX.power();
 }
 
 function cpApply(part, color) {
@@ -153,9 +185,15 @@ function mcpApply(part, color) {
 
 function cpClick(e) {
   if (window.gameState !== 0) { cpPart = null; cpTarget = null; return; }
-  if (window.gameMode === "camera") { cpPart = null; cpTarget = null; return; }
   initAudio();
   const p = canvasPoint(e);
+  // Hero roster switcher works in both manual and camera modes
+  if (cpHeroSwitchHit(p)) {
+    const dir = (cpRectHit(p, HERO_SW_BTN.x, HERO_SW_BTN.y, 18, HERO_SW_BTN.h)) ? -1 : 1;
+    cpCycleHero(dir);
+    return;
+  }
+  if (window.gameMode === "camera") { cpPart = null; cpTarget = null; return; }
   if (cpPart && cpTarget) {                 // palette open: cells take priority
     const pal = cpTarget === "monster" ? MONSTER_PICKER_COLORS[cpPart] : PICKER_COLORS[cpPart];
     for (let j = 0; j < 10; j++) {
@@ -200,23 +238,27 @@ function cpClick(e) {
 cpCanvas.addEventListener("click", cpClick);
 
 function cpMove(e) {
-  if (window.gameState !== 0 || window.gameMode === "camera") { cpHover = null; return; }
+  if (window.gameState !== 0) { cpHover = null; return; }
   const p = canvasPoint(e);
   cpHover = null;
-  if (cpPart && cpTarget) {
-    for (let j = 0; j < 10; j++)
-      if (cpCellHit(p, j, cpTarget)) { cpHover = { side: cpTarget, kind: "cell", i: j }; break; }
-  }
-  if (!cpHover) {
-    for (let i = 0; i < PART_ORDER.length; i++)
-      if (cpRowHit(p, i)) { cpHover = { side: "hero", kind: "swatch", i: i }; break; }
-  }
-  if (!cpHover) {
-    for (let i = 0; i < MPART_ORDER.length; i++)
-      if (mcpRowHit(p, i)) { cpHover = { side: "monster", kind: "swatch", i: i }; break; }
-  }
-  if (!cpHover && cpMonsterPreviewHit(p)) {
-    cpHover = { side: "monster", kind: "mtype", i: 0 };
+  if (cpHeroSwitchHit(p)) {
+    cpHover = { side: "hero", kind: "hswitch", i: 0 };
+  } else if (window.gameMode !== "camera") {
+    if (cpPart && cpTarget) {
+      for (let j = 0; j < 10; j++)
+        if (cpCellHit(p, j, cpTarget)) { cpHover = { side: cpTarget, kind: "cell", i: j }; break; }
+    }
+    if (!cpHover) {
+      for (let i = 0; i < PART_ORDER.length; i++)
+        if (cpRowHit(p, i)) { cpHover = { side: "hero", kind: "swatch", i: i }; break; }
+    }
+    if (!cpHover) {
+      for (let i = 0; i < MPART_ORDER.length; i++)
+        if (mcpRowHit(p, i)) { cpHover = { side: "monster", kind: "swatch", i: i }; break; }
+    }
+    if (!cpHover && cpMonsterPreviewHit(p)) {
+      cpHover = { side: "monster", kind: "mtype", i: 0 };
+    }
   }
   cpCanvas.style.cursor = cpHover ? "pointer" : "default";
 }
@@ -234,6 +276,17 @@ function cpOutline(x, y, w, h, col) {        // 1px box outline one pixel out
   ctx.fillRect(x - 1, y + h, w + 2, 1);
   ctx.fillRect(x - 1, y - 1, 1, h + 2);
   ctx.fillRect(x + w, y - 1, 1, h + 2);
+}
+
+function drawHeroSwitcher() {
+  const b = HERO_SW_BTN;
+  const label = (typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[CharacterData.hero])
+    ? HERO_ROSTER[CharacterData.hero].label : "LUMA";
+  const txt = "< " + label + " >";
+  ctx.fillStyle = PAL.goldD; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = PAL.goldL; ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+  if (cpHover && cpHover.kind === "hswitch") cpOutline(b.x, b.y, b.w, b.h, PAL.white);
+  text(ctx, txt, b.x + Math.floor((b.w - (txt.length * 6 - 1)) / 2), b.y + 3, 1, PAL.black);
 }
 
 function drawSwatchColumn(side, panelX, panelW, title, titleX, boxX, boxSz, rowY, rowPitch, labelX, order, labels, colorsObj) {
@@ -265,6 +318,7 @@ function drawSwatchColumn(side, panelX, panelW, title, titleX, boxX, boxSz, rowY
 
 function drawColorPicker() {
   if (window.gameState !== 0) { cpPart = null; cpTarget = null; window.cpPaletteOpen = false; return; }
+  drawHeroSwitcher();
   if (window.gameMode === "camera") { cpPart = null; cpTarget = null; window.cpPaletteOpen = false; return; }
   window.cpPaletteOpen = cpPart !== null;
   cpT++; if (cpFlash > 0) cpFlash--;
