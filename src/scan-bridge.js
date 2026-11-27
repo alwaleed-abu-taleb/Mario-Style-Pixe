@@ -34,12 +34,23 @@ function scanFail() {
 
 function scanApply(result) {
   const kind = result.template_type;
-  const colors = result.colors || {};
+  // Drop unpainted zones (vision_scanner reports them as null) so the existing
+  // color is preserved instead of being overwritten with null.
+  const colors = Object.fromEntries(
+    Object.entries(result.colors || {}).filter(([, v]) => v !== null)
+  );
   if (kind === "hero") {
-    applyCharacterData({ type: "hero", colors });
+    // Merge into the live character state (the same store the color picker
+    // writes to) so an unpainted zone keeps its current color, then re-bake
+    // from the full merged set. startGame() re-applies CharacterData, so this
+    // is also what carries the scanned colors into the game itself.
+    Object.assign(CharacterData.colors, colors);
+    applyCharacterData(CharacterData);
     SFX.power();
   } else if (kind === "goomba" || kind === "koopa") {
-    applyMonsterData({ type: kind, colors });
+    MonsterData.type = kind;                     // the last scanned kind stays active
+    Object.assign(MonsterData.colors, colors);   // unpainted zones keep their color
+    applyMonsterData(MonsterData);
     SFX.shieldUp();
   } else {
     scanFail();                     // recognized-but-unknown template

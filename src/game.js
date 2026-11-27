@@ -14,12 +14,26 @@ const T = 16;                        // tile size (ROWS lives in levels.js)
 const STEP = 1 / 60;               // fixed physics step
 
 function fitScreen() {
-  let s = Math.min(Math.floor(innerWidth / VW), Math.floor(innerHeight / VH));
-  if (s < 1) s = Math.min(innerWidth / VW, innerHeight / VH);
-  cvs.style.width = VW * s + "px";
-  cvs.style.height = VH * s + "px";
+  const s = Math.min(innerWidth / VW, innerHeight / VH);
+  cvs.style.width = Math.round(VW * s) + "px";
+  cvs.style.height = Math.round(VH * s) + "px";
+  document.documentElement.style.setProperty("--cs", String(s));
 }
-addEventListener("resize", fitScreen); fitScreen();
+addEventListener("resize", fitScreen);
+document.addEventListener("fullscreenchange", fitScreen);
+document.addEventListener("webkitfullscreenchange", fitScreen);
+fitScreen();
+
+function toggleFullscreen() {
+  const doc = document, el = doc.documentElement;
+  if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+    if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+    else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+  } else {
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  }
+}
 
 // ------------------------------------------------------------------ player name (title screen)
 let playerName = "PLAYER";
@@ -38,6 +52,7 @@ function beginFromTitle() {
   for (const k of Object.keys(keys)) keys[k] = false;   // no stuck keys from typing
   jumpEdge = false;
   startGame();
+  try { window.focus(); cvs.focus(); } catch (e) {}
 }
 startBtn.addEventListener("click", beginFromTitle);
 nameInput.addEventListener("keydown", e => {
@@ -74,6 +89,7 @@ function closeNamePopup(save) {
   nameModalInput.blur();
   for (const k of Object.keys(keys)) keys[k] = false;
   jumpEdge = false;
+  try { window.focus(); cvs.focus(); } catch (e) {}
 }
 document.getElementById("nameSave").addEventListener("click", () => closeNamePopup(true));
 document.getElementById("nameCancel").addEventListener("click", () => closeNamePopup(false));
@@ -86,17 +102,31 @@ function canvasPoint(e) {
   const r = cvs.getBoundingClientRect();
   return { x: (e.clientX - r.left) / r.width * VW, y: (e.clientY - r.top) / r.height * VH };
 }
+cvs.addEventListener("pointerdown", () => {
+  try { window.focus(); cvs.focus(); } catch (e) {}
+});
 cvs.addEventListener("click", e => {
   const p = canvasPoint(e);
+  if (state === PLAY && paused && !namePopupOpen) {
+    initAudio();
+    paused = false;
+    SFX.pause();
+    musicReset();
+    return;
+  }
   if (state === PLAY && !paused && !namePopupOpen &&
       p.x >= CHG.x && p.x <= CHG.x + CHG.w && p.y >= CHG.y && p.y <= CHG.y + CHG.h) {
     initAudio();
     openNamePopup();
+  } else if (state === OVER || state === WIN || (state === COMPLETE && stateT > 40)) {
+    initAudio();
+    onEnter();
   }
 });
 cvs.addEventListener("mousemove", e => {
+  if (state !== PLAY) return;
   const p = canvasPoint(e);
-  const over = state === PLAY && !paused && !namePopupOpen &&
+  const over = !paused && !namePopupOpen &&
     p.x >= CHG.x && p.x <= CHG.x + CHG.w && p.y >= CHG.y && p.y <= CHG.y + CHG.h;
   cvs.style.cursor = over ? "pointer" : "default";
 });
@@ -108,6 +138,7 @@ const SOLID = t => t >= 1 && t <= 9;
 
 let grid = [], level = null, levelW = 0;
 let coins = [], enemies = [], items = [], popups = [], parts = [], bumps = [], plants = [];
+let platforms = [], podoboos = [];
 let flag = null, spawn = { x: 40, y: 200 };
 let score = 0, lives = 3, coinCount = 0, worldIx = 0, timeLeft = 300, timeTick = 0;
 let camX = 0, shake = 0, frame = 0, state = 0, stateT = 0;
@@ -131,6 +162,19 @@ function loadLevel(ix) {
   levelW = level.w * T;
   grid = [];
   coins = []; enemies = []; items = []; popups = []; parts = []; bumps = []; plants = [];
+  platforms = (level.platforms || []).map(p => ({
+    x: p.x * T, y: p.y * T, baseX: p.x * T, baseY: p.y * T,
+    w: p.w * T, h: 8, dx: p.dx || 0, dy: p.dy || 0,
+    range: (p.range || 3) * T, spd: p.spd || 0.03, t: 0, vx: 0, vy: 0,
+  }));
+  podoboos = level.theme === "castle"
+    ? (level.pits || []).map(([a, b]) => ({
+      x: ((a + b + 1) * T) / 2 - 6,
+      y: VH + 16,
+      vy: 0,
+      wait: 40 + (a * 17) % 60,
+    }))
+    : [];
   flagAnim = null;
   timeLeft = 300; timeTick = 0; hintT = 0; coinCount = 0;
   for (let y = 0; y < ROWS; y++) {
@@ -167,14 +211,15 @@ function respawnPlayer() {
   player.coyote = 0; player.jbuf = 0; player.animT = 0;
 }
 // enemies get a level-based speed scale + per-enemy variance
-function enemySpeed(base) { return base * (0.8 + Math.random() * 0.55) * (1 + worldIx * 0.25); }
-function mkGoomba(x, y) { const s = enemySpeed(0.45); return { kind: "goomba", x, y, w: 12, h: 12, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0 }; }
-function mkKoopa(x, y)  { const s = enemySpeed(0.55); return { kind: "koopa",  x, y, w: 12, h: 16, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0, turnTo: 1 }; }
+function enemySpeed(base) { return base * (0.95 + Math.random() * 0.4) * (1 + worldIx * 0.2); }
+function mkGoomba(x, y) { const s = enemySpeed(0.5); return { kind: "goomba", x, y, w: 12, h: 12, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0 }; }
+function mkKoopa(x, y)  { const s = enemySpeed(0.6); return { kind: "koopa",  x, y, w: 12, h: 16, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0, turnTo: 1 }; }
 function mkPlant(x, y)  { return { x: x * T + 9, topY: y * T, h: 0, state: 0, t: 90 + Math.random() * 80, dead: false, gone: false }; }
 
 function startGame() {
   score = 0; lives = 3; coinCount = 0;
   applyCharacterData(CharacterData);
+  MonsterData.syncBoth = true;
   applyMonsterData(MonsterData);
   loadLevel(0);
   state = PLAY; paused = false;
@@ -190,32 +235,47 @@ function solidAtPx(px, py) { return SOLID(tileAt(Math.floor(px / T), Math.floor(
 // ------------------------------------------------------------------ input
 const keys = {};
 let jumpEdge = false;
+const CODE_MAP = {
+  KeyA: "ArrowLeft", ArrowLeft: "ArrowLeft",
+  KeyD: "ArrowRight", ArrowRight: "ArrowRight",
+  KeyW: "ArrowUp", ArrowUp: "ArrowUp",
+  Space: " ",
+  KeyP: "p",
+  KeyM: "m",
+  KeyF: "f",
+  Enter: "Enter", NumpadEnter: "Enter",
+  Escape: "Escape",
+};
+function normKey(e) {
+  if (e.code && CODE_MAP[e.code]) return CODE_MAP[e.code];
+  return e.key.length === 1 ? e.key.toLowerCase() : e.key;
+}
 addEventListener("keydown", e => {
   initAudio();
   if (e.target === nameInput || e.target === nameModalInput) return; // typing a name, not playing
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const k = normKey(e);
   if (namePopupOpen) {                 // modal owns the keyboard
     if (k === "Escape") closeNamePopup(false);
     return;
   }
-  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(k) ||
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
   if (!e.repeat) {
+    if (state === PLAY && paused && (k === " " || k === "Enter")) {
+      paused = false; SFX.pause(); musicReset(); return;
+    }
     if (k === "ArrowUp" || k === "w" || k === " ") jumpEdge = true;
     if (k === "Enter") onEnter();
     if (k === "p" || k === "Escape") {
       if (state === PLAY) { paused = !paused; SFX.pause(); if (!paused) musicReset(); }
     }
     if (k === "m") muted = !muted;
-    if (k === "f") {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else cvs.requestFullscreen().catch(() => {});
-    }
+    if (k === "f") toggleFullscreen();
   }
   keys[k] = true;
 });
 addEventListener("keyup", e => {
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  keys[k] = false;
+  keys[normKey(e)] = false;
 });
 addEventListener("blur", () => {
   if (state === PLAY && !namePopupOpen) paused = true;
@@ -238,6 +298,7 @@ const tBtns = [
   { el: document.getElementById("btnRight"), hold: "ArrowRight" },
   { el: document.getElementById("btnJump"),  hold: " ", jump: true },   // " " = Space (hold = higher jump)
   { el: document.getElementById("btnPause"), pause: true },
+  { el: document.getElementById("btnFull"),  full: true },
 ];
 function touchTogglePause() {
   if (state === PLAY) {
@@ -248,6 +309,7 @@ function touchTogglePause() {
 }
 for (const b of tBtns) {
   const el = b.el;
+  if (!el) continue;
   el.addEventListener("pointerdown", e => {
     e.preventDefault();                        // block scroll / double-tap zoom
     initAudio();
@@ -257,6 +319,7 @@ for (const b of tBtns) {
     if (b.hold) keys[b.hold] = true;
     if (b.jump) jumpEdge = true;               // one tap = one jump (edge, like Space)
     if (b.pause) touchTogglePause();
+    if (b.full) toggleFullscreen();
     b.active = true;
     b.pointerId = e.pointerId;
   });
@@ -292,8 +355,7 @@ addEventListener("pointercancel", e => {
 
 function onEnter() {
   if (state === TITLE) beginFromTitle();
-  else if (state === OVER) state = TITLE;
-  else if (state === WIN) state = TITLE;
+  else if (state === OVER || state === WIN) { loadLevel(0); state = TITLE; }
   else if (state === COMPLETE && stateT > 40) nextLevel();
   else if (state === PLAY && paused) { paused = false; musicReset(); }
 }
@@ -311,9 +373,8 @@ function saveHigh() {
 // ------------------------------------------------------------------ physics helpers
 function moveEntX(e) {
   e.x += e.vx;
-  e.x = Math.round(e.x);
   e.hitWall = 0;
-  const top = Math.floor(e.y / T), bot = Math.floor((e.y + e.h - 1) / T);
+  const top = Math.floor(e.y / T), bot = Math.floor((e.y + e.h - 0.05) / T);
   if (e.vx > 0) {
     const tx = Math.floor((e.x + e.w) / T);
     for (let ty = top; ty <= bot; ty++) if (SOLID(tileAt(tx, ty))) { e.x = tx * T - e.w - 0.01; e.hitWall = 1; break; }
@@ -324,9 +385,8 @@ function moveEntX(e) {
 }
 function moveEntY(e, isPlayer) {
   e.y += e.vy;
-  e.y = Math.round(e.y);
   e.grounded = false;
-  const left = Math.floor(e.x / T), right = Math.floor((e.x + e.w - 1) / T);
+  const left = Math.floor((e.x + 0.05) / T), right = Math.floor((e.x + e.w - 0.05) / T);
   if (e.vy > 0) {
     const ty = Math.floor((e.y + e.h) / T);
     for (let tx = left; tx <= right; tx++) if (SOLID(tileAt(tx, ty))) {
@@ -484,6 +544,41 @@ function updatePlay() {
   const fallV = p.vy;
   moveEntX(p);
   moveEntY(p, true);
+
+  // ---- moving platforms (ride + land from above)
+  for (const pl of platforms) {
+    const ox = pl.x, oy = pl.y;
+    pl.t += pl.spd;
+    const s = Math.sin(pl.t);
+    pl.x = pl.baseX + pl.dx * T * s;
+    pl.y = pl.baseY + pl.dy * T * s;
+    pl.vx = pl.x - ox;
+    pl.vy = pl.y - oy;
+    if (p.vy >= 0 && p.x + p.w > pl.x + 1 && p.x < pl.x + pl.w - 1 &&
+        p.y + p.h - p.vy <= oy + 4 && p.y + p.h >= pl.y - 1) {
+      p.y = pl.y - p.h;
+      p.vy = 0;
+      p.grounded = true;
+      p.x += pl.vx;
+    }
+  }
+
+  // ---- castle lava fireballs (podoboos)
+  for (const fb of podoboos) {
+    if (fb.wait > 0) {
+      if (--fb.wait === 0) { fb.y = VH + 8; fb.vy = -6.8; }
+      continue;
+    }
+    fb.vy += 0.18;
+    fb.y += fb.vy;
+    if (fb.y > VH + 16 && fb.vy > 0) {
+      fb.wait = 75;
+      continue;
+    }
+    if (p.star === 0 && p.x < fb.x + 10 && p.x + p.w > fb.x + 2 && p.y < fb.y + 10 && p.y + p.h > fb.y + 2) {
+      hurtPlayer();
+    }
+  }
   if (!wasGrounded && p.grounded) {                  // landing puffs (bigger after long falls)
     const hard = fallV > 5.5;
     const n = hard ? 8 : 3;
@@ -548,20 +643,31 @@ function updatePlay() {
       if (en.kind === "goomba" && en.squashT > 0) en.squashT--;
       continue;
     }
+    if (en.hesitate > 0) {
+      en.vx = 0;
+      if (--en.hesitate === 0) en.vx = en.spd * (en.turnTo || 1);
+    } else if (Math.abs(en.vx) < 0.1) {
+      en.vx = -en.spd;
+    }
     en.vy += 0.35; if (en.vy > 7) en.vy = 7;
     moveEntX(en);
-    if (en.hitWall) en.vx = -en.vx;
+    if (en.hitWall) {
+      en.vx = -en.hitWall * en.spd;
+      en.turnTo = -en.hitWall;
+    }
     moveEntY(en);
-    if (en.kind === "koopa") {
-      if (en.hesitate > 0) {                       // pause + "!" before turning at a ledge
-        en.vx = 0;
-        if (--en.hesitate === 0) en.vx = en.spd * en.turnTo;
-      } else if (en.grounded) {
-        const aheadX = en.vx > 0 ? en.x + en.w + 2 : en.x - 2;
-        if (!solidAtPx(aheadX, en.y + en.h + 4)) {
-          en.hesitate = 20;
-          en.turnTo = en.vx > 0 ? -1 : 1;
+    // Ledge guard for ALL ground monsters (neither Goomba nor Koopa should walk into pits)
+    if (en.grounded && en.hesitate === 0 && en.vx !== 0) {
+      const dir = en.vx > 0 ? 1 : -1;
+      const aheadX = dir > 0 ? en.x + en.w + 2 : en.x - 2;
+      if (!solidAtPx(aheadX, en.y + en.h + 2)) {
+        en.x -= dir * 2;
+        if (en.kind === "koopa") {
+          en.hesitate = 18;
+          en.turnTo = -dir;
           en.vx = 0;
+        } else {
+          en.vx = -dir * en.spd;
         }
       }
     }
@@ -579,13 +685,21 @@ function updatePlay() {
     }
   }
   enemies = enemies.filter(e => !(e.dead && ((e.kind === "goomba" && e.squashT <= 0) || e.y > VH + 80)));
-  // enemies bounce off each other
+  // enemies bounce off each other safely without pushing each other into pits
   for (let i = 0; i < enemies.length; i++) for (let j = i + 1; j < enemies.length; j++) {
     const a = enemies[i], b = enemies[j];
-    if (a.dead || b.dead || !a.active || !b.active || a.hesitate > 0 || b.hesitate > 0) continue;
+    if (a.dead || b.dead || !a.active || !b.active) continue;
     if (a.x < b.x + b.w && a.x + a.w > b.x && Math.abs(a.y - b.y) < 12) {
-      if (a.x < b.x) { a.vx = -Math.abs(a.vx); b.vx = Math.abs(b.vx); }
-      else { a.vx = Math.abs(a.vx); b.vx = -Math.abs(b.vx); }
+      a.hesitate = 0; b.hesitate = 0;
+      if (a.x < b.x) {
+        a.vx = -a.spd; b.vx = b.spd;
+        const mid = (a.x + b.x) / 2;
+        a.x = mid - a.w - 0.5; b.x = mid + 0.5;
+      } else {
+        a.vx = a.spd; b.vx = -b.spd;
+        const mid = (a.x + b.x) / 2;
+        b.x = mid - b.w - 0.5; a.x = mid + 0.5;
+      }
     }
   }
 
@@ -672,27 +786,92 @@ function updateFlag() {
 
 // ------------------------------------------------------------------ render
 function drawTiledBG() {
-  ctx.fillStyle = PAL.sky; ctx.fillRect(0, 0, VW, VH);
+  const theme = (level && level.theme) || "day";
   const gx = 15 * T;
+
+  if (theme === "underground") {
+    const g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, "#0b0e26"); g.addColorStop(1, "#18244a");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    // cavern pillars + glowing crystals
+    for (let i = 0; i < 12; i++) {
+      const px = Math.floor(((i * 110 - camX * 0.35) % (VW + 120) + (VW + 120)) % (VW + 120) - 60);
+      ctx.fillStyle = "#121b38";
+      ctx.fillRect(px, 0, 26, gx);
+      ctx.fillStyle = i % 2 === 0 ? "#48e0ff" : "#9b59b6";
+      ctx.fillRect(px + 10, 62 + (i % 3) * 28, 3, 5);
+    }
+    ctx.fillStyle = "#243b64";
+    ctx.fillRect(0, 0, VW, 12);
+    return;
+  }
+
+  if (theme === "castle") {
+    const g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, "#18070b"); g.addColorStop(1, "#3d1116");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    // stone pillars & battlements
+    for (let i = 0; i < 10; i++) {
+      const px = Math.floor(((i * 120 - camX * 0.4) % (VW + 120) + (VW + 120)) % (VW + 120) - 60);
+      ctx.fillStyle = "#2b1318";
+      ctx.fillRect(px, 32, 32, gx - 32);
+      ctx.fillStyle = "#482228";
+      ctx.fillRect(px, 32, 32, 4);
+      ctx.fillStyle = "#ff5a1f";
+      ctx.fillRect(px + 12, 76, 8, 12);
+      ctx.fillStyle = "#ffefad";
+      ctx.fillRect(px + 14, 78, 4, 5);
+    }
+    // glowing lava in every pit
+    for (const [a, b] of (level.pits || [])) {
+      const lx = Math.floor(a * T - camX), lw = (b - a + 1) * T;
+      if (lx + lw < 0 || lx > VW) continue;
+      ctx.fillStyle = "#ff3800";
+      ctx.fillRect(lx, gx + 10, lw, VH - gx);
+      ctx.fillStyle = "#ffaa00";
+      ctx.fillRect(lx, gx + 10, lw, 4);
+      for (let x = 0; x < lw; x += 8) {
+        const wave = Math.sin(frame / 10 + (a * T + x) * 0.15) > 0 ? 1 : 0;
+        ctx.fillStyle = "#ffefad";
+        ctx.fillRect(lx + x + wave * 2, gx + 10 + wave, 4, 2);
+      }
+    }
+    return;
+  }
+
+  if (theme === "sunset") {
+    const g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, "#ff7b42"); g.addColorStop(0.55, "#c94b76"); g.addColorStop(1, "#4a2466");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  } else {
+    ctx.fillStyle = PAL.sky; ctx.fillRect(0, 0, VW, VH);
+  }
+
+  const cloudSpr = theme === "sunset" ? CLOUD_SUNSET : CLOUD;
+  const hillS = theme === "sunset" ? HILL_SUNSET_SMALL : HILL_SMALL;
+  const hillB = theme === "sunset" ? HILL_SUNSET_BIG : HILL_BIG;
+  const bushSpr = theme === "sunset" ? BUSH_SUNSET : BUSH;
+
   for (let i = 0; i < 8; i++) {                      // clouds, parallax 0.35
     const sx = (i * 155 + (i % 4) * 37) - camX * 0.35;
     const x = ((sx % 1240) + 1240) % 1240 - 120;
-    ctx.drawImage(CLOUD, Math.floor(x), 18 + (i * 41) % 80);
+    ctx.drawImage(cloudSpr, Math.floor(x), 18 + (i * 41) % 80);
   }
   for (let i = 0; i < 10; i++) {                     // hills, parallax 0.65
     const span = VW + 200;
     const hx = ((i * 230 + (i % 2) * 90) - camX * 0.65) % span + span;
     const x = hx % span - 100;
-    const img = i % 2 ? HILL_SMALL : HILL_BIG;
+    const img = i % 2 ? hillS : hillB;
     ctx.drawImage(img, Math.floor(x), gx - img.height);
   }
   for (let i = 0; i < 30; i++) {                     // bushes, in-world layer
     const bx = i * 230 + 80 - camX;
-    if (bx > -60 && bx < VW) ctx.drawImage(BUSH, Math.floor(bx), gx - 15);
+    if (bx > -60 && bx < VW) ctx.drawImage(bushSpr, Math.floor(bx), gx - 15);
   }
 }
 
 function drawTiles() {
+  const TT = (typeof THEME_TILES !== "undefined" && level && THEME_TILES[level.theme]) || TILES;
   const x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(level.w - 1, Math.ceil((camX + VW) / T));
   for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) {
     const t = grid[ty][tx];
@@ -701,8 +880,8 @@ function drawTiles() {
     for (const b of bumps) if (b.x === tx && b.y === ty) dy = -Math.round(4 * Math.sin(Math.PI * b.t / 12));
     const px = Math.floor(tx * T - camX), py = ty * T + dy;
     let img = null;
-    if (t === TL_GROUND) img = tileAt(tx, ty - 1) === TL_GROUND ? TILES.groundFill : TILES.groundTop;
-    else if (t === TL_BRICK) img = TILES.brick;
+    if (t === TL_GROUND) img = tileAt(tx, ty - 1) === TL_GROUND ? TT.groundFill : TT.groundTop;
+    else if (t === TL_BRICK) img = TT.brick;
     else if (t === TL_QCOIN || t === TL_QMUSH || t === TL_QSTAR || t === TL_QSHIELD) img = TILES.q;
     else if (t === TL_USED) img = TILES.used;
     else if (t === TL_PIPE_LIP) img = tileAt(tx - 1, ty) === TL_PIPE_LIP ? TILES.pipeLR : TILES.pipeLL;
@@ -752,6 +931,23 @@ function render() {
   }
 
   drawTiles();
+
+  // moving platforms
+  for (const pl of platforms) {
+    const px = Math.floor(pl.x - camX), py = Math.floor(pl.y);
+    if (px + pl.w < 0 || px > VW) continue;
+    for (let x = 0; x < pl.w; x += T) ctx.drawImage(PLATFORM_TILE, px + x, py);
+  }
+
+  // castle lava fireballs (flip vertically when falling)
+  for (const fb of podoboos) {
+    if (fb.wait > 0) continue;
+    const fx = Math.floor(fb.x - camX), fy = Math.floor(fb.y);
+    if (fx + 12 < 0 || fx > VW) continue;
+    if (fb.vy > 0) {
+      ctx.save(); ctx.translate(fx, fy + 12); ctx.scale(1, -1); ctx.drawImage(FIREBALL_SPR, 0, 0); ctx.restore();
+    } else ctx.drawImage(FIREBALL_SPR, fx, fy);
+  }
 
   if (flag) {                                        // flagpole
     const px = Math.floor(flag.x - camX);
@@ -859,6 +1055,7 @@ function drawHUD() {
     text(ctx, sm.text, x, y, 1, col, PAL.black);
     if (--sm.life <= 0) window.scanMessage = null;
   }
+  wsControllerDraw();   // src/ws-controller.js: ESP32 link dot, top-right
 }
 
 function keycap(x, y, w, label, arrow) {
@@ -906,12 +1103,16 @@ function levelPreview(ix) {
   const c = document.createElement("canvas");
   c.width = lv.w * 2; c.height = 34;
   const g = c.getContext("2d");
-  g.fillStyle = PAL.sky; g.fillRect(0, 0, c.width, c.height);
+  const th = lv.theme || "day";
+  g.fillStyle = th === "underground" ? "#0b0e26" : th === "castle" ? "#18070b" : th === "sunset" ? "#c94b76" : PAL.sky;
+  g.fillRect(0, 0, c.width, c.height);
+  const grCol = th === "underground" ? "#3878a0" : th === "castle" ? "#707884" : th === "sunset" ? "#d87828" : PAL.grass;
+  const brCol = th === "underground" ? "#386088" : th === "castle" ? "#585e68" : th === "sunset" ? "#c85820" : PAL.brick;
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < lv.w; x++) {
     const ch = (lv.rows[y] || "")[x] || ".";
     let col = null;
-    if (ch === "#") col = PAL.grass;
-    else if (ch === "B") col = PAL.brick;
+    if (ch === "#") col = grCol;
+    else if (ch === "B") col = brCol;
     else if (ch === "?" || ch === "M" || ch === "!" || ch === "H") col = PAL.gold;
     else if (ch === "D" || ch === "I" || ch === "V") col = PAL.pipe;
     else if (ch === "o") col = PAL.goldD;
@@ -998,36 +1199,36 @@ function renderTitle() {
     ctx.drawImage(TILES.groundTop, x, gx);
     ctx.drawImage(TILES.groundFill, x, gx + T);
   }
-  const bob = Math.sin(frame / 30) * 2;            // hero cameo
-  ctx.drawImage(HERO_SET.idle, 40, Math.floor(gx - 78 + bob), 48, 78);
+  const bob = Math.sin(frame / 30) * 2;            // hero cameo (left ground, below MODE button)
+  ctx.drawImage(HERO_SET.idle, 34, Math.floor(gx - 52 + bob), 32, 52);
 
   // giant bouncing logo, letter by letter
   const logo = "PIXEL HERO";
   for (let i = 0; i < logo.length; i++) {
-    const ly = 18 + Math.round(Math.sin(frame / 13 + i * 0.55) * 5);
-    text(ctx, logo[i], 92 + i * 30, ly, 5, PAL.goldL, "#2a1050");
+    const ly = 10 + Math.round(Math.sin(frame / 13 + i * 0.55) * 3);
+    text(ctx, logo[i], 96 + i * 30, ly, 5, PAL.goldL, "#2a1050");
   }
-  text(ctx, "A 16-BIT PLATFORMER", VW / 2 - 70, 62, 2, PAL.white, PAL.black);
+  text(ctx, "A 16-BIT PLATFORMER", VW / 2 - 57, 53, 1, PAL.white, PAL.black);
 
   if (touchUIOn) {
     const tapA = 0.55 + 0.45 * Math.abs(Math.sin(frame / 22));
     ctx.globalAlpha = tapA;
-    text(ctx, "TAP TO PLAY", VW / 2 - 33, 176, 1, PAL.goldL, PAL.black);
+    text(ctx, "TAP TO PLAY", 182, 176, 1, PAL.goldL, PAL.black);
     ctx.globalAlpha = 1;
-    text(ctx, "ON-SCREEN BUTTONS: MOVE - JUMP - PAUSE", VW / 2 - 111, 190, 1, PAL.white, PAL.black);
-    text(ctx, "STOMP ENEMIES +200   COINS +100   CLEAR +500 + TIME BONUS", VW / 2 - 195, 200, 1, PAL.white, PAL.black);
-    text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), VW / 2 - 53, 224, 1, PAL.goldL, PAL.black);
+    text(ctx, "ON-SCREEN: MOVE + JUMP + PAUSE", 125, 188, 1, PAL.white, PAL.black);
+    text(ctx, "STOMP +200  COIN +100  TIME +500", 100, 200, 1, PAL.white, PAL.black);
+    text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), 164, 214, 1, PAL.goldL, PAL.black);
   } else {
-    text(ctx, "CONTROLS", VW / 2 - 30, 176, 1, PAL.goldL, PAL.black);
-    text(ctx, "ARROWS OR WASD - MOVE   UP/W/SPACE - JUMP (HOLD = HIGHER)", VW / 2 - 195, 190, 1, PAL.white, PAL.black);
-    text(ctx, "STOMP ENEMIES +200   COINS +100   CLEAR +500 + TIME BONUS", VW / 2 - 195, 200, 1, PAL.white, PAL.black);
-    text(ctx, "P - PAUSE   M - MUSIC " + (muted ? "OFF" : "ON") + "   F - FULLSCREEN", VW / 2 - 123, 210, 1, PAL.white, PAL.black);
-    text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), VW / 2 - 53, 224, 1, PAL.goldL, PAL.black);
+    text(ctx, "CONTROLS", 191, 176, 1, PAL.goldL, PAL.black);
+    text(ctx, "ARROWS/WASD: MOVE   SPACE: JUMP", 122, 188, 1, PAL.white, PAL.black);
+    text(ctx, "STOMP +200  COIN +100  TIME +500", 100, 200, 1, PAL.white, PAL.black);
+    text(ctx, "P: PAUSE  M: MUSIC  F: FULLSCREEN", 100, 210, 1, PAL.white, PAL.black);
+    text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), 164, 222, 1, PAL.goldL, PAL.black);
   }
-  ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(0, VH - 16, VW, 16);
-  text(ctx, "MUSHROOM: 1UP   STAR: INVINCIBLE   SHIELD: BLOCKS A HIT", VW / 2 - 175, VH - 11, 1, PAL.white, PAL.black);
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(0, VH - 16, VW, 16);
+  text(ctx, "MUSHROOM: 1UP   STAR: INVINCIBLE   SHIELD: BLOCKS A HIT", VW / 2 - 165, VH - 11, 1, PAL.white, PAL.black);
 
-  drawPreviewPanel();   // live hero + monster preview (bottom-right)
+  drawPreviewPanel();   // live hero + monster preview (bottom-right, above powerup bar)
 }
 
 // ------------------------------------------------------------------ main loop
@@ -1040,6 +1241,7 @@ window.G = {
   get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get camX() { return camX; },
   get enemies() { return enemies; }, get items() { return items; }, get plants() { return plants; },
+  get platforms() { return platforms; }, get podoboos() { return podoboos; },
   get grid() { return grid; }, get keys() { return keys; }, get flag() { return flag; },
   get level() { return level; }, get jumpEdge() { return jumpEdge; }, set jumpEdge(v) { jumpEdge = v; },
   get playerName() { return playerName; }, set playerName(v) { playerName = v; },

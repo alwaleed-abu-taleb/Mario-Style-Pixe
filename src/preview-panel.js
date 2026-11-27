@@ -6,13 +6,13 @@
 // updates appear instantly. Drawn on the canvas only -- no HTML elements.
 // Called from the end of renderTitle() in game.js.
 
-const PP_W = 160, PP_H = 124;   // panel size; position is derived from VW/VH at draw time
-const PP_SCALE = 4;
-const PP_HERO_W = 16 * PP_SCALE, PP_HERO_H = 26 * PP_SCALE;                 // 64x104
-const PP_MON_W = 16 * PP_SCALE, PP_MON_H = 16 * PP_SCALE;                   // 64x64
+const PP_W = 136, PP_H = 100;   // panel size; sits cleanly above the 16px bottom powerup bar
+const PP_SCALE = 3;
+const PP_HERO_W = 16 * PP_SCALE, PP_HERO_H = 26 * PP_SCALE;                 // 48x78
+const PP_MON_W = 16 * PP_SCALE, PP_MON_H = 16 * PP_SCALE;                   // 48x48
 
 function drawPreviewPanel() {
-  const px = VW - PP_W - 4, py = VH - PP_H - 4;   // pinned to the bottom-right corner
+  const px = VW - PP_W - 4, py = VH - PP_H - 17;  // pinned bottom-right, above the powerup bar
   const pw = PP_W, ph = PP_H;
 
   // ---- panel: translucent field + gold border
@@ -25,9 +25,9 @@ function drawPreviewPanel() {
 
   // ---- columns: hero left, monster right, bottoms aligned
   const hx = px + 8, mx = px + pw - 8 - PP_MON_W;
-  const feet = py + ph - 4;                    // shared baseline (4px pad)
+  const feet = py + ph - 3;                    // shared baseline (3px pad)
   const hy = feet - PP_HERO_H, my = feet - PP_MON_H;
-  const labelY = py + 6;
+  const labelY = py + 4;
 
   // soft drop shadows under each subject
   ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -35,11 +35,11 @@ function drawPreviewPanel() {
   ctx.fillRect(mx + 6, feet - 2, PP_MON_W - 12, 2);
 
   // ---- labels (5x7 bitmap font, centered over each column)
-  text(ctx, "YOUR HERO", hx + PP_HERO_W / 2 - 27, labelY, 1, PAL.goldL, PAL.black);
-  text(ctx, "YOUR MONSTER", mx + PP_MON_W / 2 - 36, labelY, 1, PAL.goldL, PAL.black);
+  text(ctx, "YOUR HERO",  hx + PP_HERO_W / 2 - 27, labelY, 1, PAL.goldL, PAL.black);
+  text(ctx, "MONSTER",    mx + PP_MON_W / 2 - 18, labelY, 1, PAL.goldL, PAL.black);
 
   // ---- hero: gentle float (matches the title hero's cadence)
-  const heroBob = Math.sin(frame / 30) * 3;
+  const heroBob = Math.sin(frame / 30) * 2;
   ctx.drawImage(HERO_SET.idle, Math.floor(hx), Math.floor(hy + heroBob), PP_HERO_W, PP_HERO_H);
 
   // ---- monster: walk-frame cycle + float on the opposite phase

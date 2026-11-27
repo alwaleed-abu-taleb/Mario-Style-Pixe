@@ -76,7 +76,7 @@ from PIL import Image, ImageOps
 
 # --------------------------------------------------------------------------- config
 
-TEMPLATE_TYPES = ("hero", "mushroom", "dragon")
+TEMPLATE_TYPES = ("hero", "mushroom", "dragon", "goomba", "koopa")
 
 CANONICAL_LONG_SIDE = 1000      # px of the warped template's long side
 
@@ -101,6 +101,17 @@ ZONES = {
         "body":  (0.22, 0.62, 0.30, 0.70),
         "wings": (0.08, 0.55, 0.00, 1.00),
         "tail":  (0.55, 1.00, 0.00, 0.45),
+    },
+    # game monsters (monster zones: body / face / dark)
+    "goomba": {
+        "body": (0.00, 0.55, 0.20, 0.80),
+        "face": (0.55, 0.85, 0.25, 0.75),
+        "dark": (0.85, 1.00, 0.20, 0.80),
+    },
+    "koopa": {
+        "body": (0.00, 0.60, 0.15, 0.85),
+        "face": (0.00, 0.30, 0.55, 0.95),
+        "dark": (0.60, 1.00, 0.10, 0.90),
     },
 }
 
@@ -598,6 +609,9 @@ def scan_image(path: str, ref_dir: str = "templates", force_template: Optional[s
 # positioned to land exactly inside the ZONES bands after the warp.
 _SYNTH_QUAD = (53, 53, 794, 1094)     # x0, y0, w, h of the marker-center quad
 _SYNTH_SEEDS = {"hero": 11, "mushroom": 22, "dragon": 33}
+# kinds synth_template() can actually draw (goomba/koopa are ZONES-only for now:
+# real prints are learned with --learn, so the selftest does not synthesize them)
+_SYNTH_KINDS = ("hero", "mushroom", "dragon")
 
 
 def synth_template(kind: str, w: int = 900, h: int = 1200, colored: bool = True) -> np.ndarray:
@@ -692,7 +706,7 @@ def run_selftest() -> int:
     os.makedirs(refs, exist_ok=True)
     print(f"[selftest] work dir: {tmp}")
 
-    for kind in TEMPLATE_TYPES:
+    for kind in _SYNTH_KINDS:
         blank = simulate_camera(synth_template(kind, colored=False), seed=_SYNTH_SEEDS[kind])
         p = os.path.join(tmp, f"blank_{kind}.png")
         cv2.imwrite(p, blank)
@@ -705,7 +719,7 @@ def run_selftest() -> int:
                  "body": (219, 152, 52), "legs": (40, 48, 208)},
     }
     ok = True
-    for kind in TEMPLATE_TYPES:
+    for kind in _SYNTH_KINDS:
         photo = simulate_camera(synth_template(kind, colored=True), seed=7 + _SYNTH_SEEDS[kind])
         p = os.path.join(tmp, f"colored_{kind}.png")
         cv2.imwrite(p, photo)

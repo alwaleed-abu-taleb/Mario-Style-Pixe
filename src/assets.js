@@ -106,115 +106,124 @@ function bakeMap(rows, pal) {
   });
 }
 
-// ----- hero: head + 6 body frames (16x26 total) -----
+// ----- hero: redesigned 16-bit head + 6 body frames (16x26 total) -----
+// Cool shades with cyan glass glint, styled hair with highlight, jacket/tee,
+// belt, distinct legs, and customizable sneakers.
 const HEAD_MAP = [
-".....HHHHHH.....",
-"...HHHHHHHHHH...",
-"..HHHHHHHHHHHH..",
+"....HHHHHHHH....",
+"...HHhhHHHHHH...",
 "..HHhhHHHHHHHH..",
+"..HHHHHHHHHHHH..",
 ".HHHHHHHHHHHHHH.",
-".HHHHHHHHHHHHHH.",
+".HHSSSSSSSSSSHH.",
 ".HKKKKKKKKKKKKH.",
-".HKKKKKKKKKKKKH.",
-".HKKKKKKKKKKKKH.",
-".HKKKKKKKKKKKKH.",
+".HKGKKKSSKKGKKH.",
+".HKKKKKSSKKKKKH.",
 ".HSSSSSSSSSSSSH.",
-".HSSSSSSSSmmSSH.",
-".HHHHHHHHHHHHHH.",
+".HsSSSSmmSSSSsH.",
+"..sSSSSSSSSSSs..",
+"...ssssssssss...",
 ];
 const BODY_IDLE = [
-"....SSSSSS......",
-"..SWWWWWWWWWSS..",
-"..SWWWWWWWWWSS..",
-"..SWWWWWWWWWSS..",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-"...rRRRRRRRr....",
-"....SS....SS....",
-"....SS....SS....",
-"...RRR...RRR....",
-"...WWW...WWW....",
+"....ssssssss....",
+"..LLWWWWWWWWLL..",
+".SWWWWWWWWWWWWS.",
+".SWWWWWWWWWWWWS.",
+".sWwwwwwwwwwwWs.",
+"..sBBBBYYBBBBs..",
+"...RRRRRRRRRR...",
+"...RRRRrrRRRR...",
+"...RRRR..RRRR...",
+"...rrr....rrr...",
+"...FFF....FFF...",
+"..FFFF....FFFF..",
+"..ZZZZ....ZZZZ..",
 ];
 const BODY_RUN1 = [
-"....SSSSSS......",
-"..SWWWWWWWWWW...",
-"..SWWWWWWWWWW...",
-"..SWWWWWWWWWW...",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-"...rRRRRRRRr....",
-"...SS......SS...",
-"..SS........SS..",
-".RRR........RRR.",
-".WWW........WWW.",
+"....ssssssss....",
+"..LLWWWWWWWWLL..",
+".SWWWWWWWWWWWWS.",
+"..WWWWWWWWWWWWS.",
+"..swwwwwwwwwws..",
+"...BBBBYYBBBB...",
+"...RRRRRRRRRR...",
+"..RRRRR..RRRRR..",
+".RRRR......RRRR.",
+".rrr........rrr.",
+".FFF........FFF.",
+"FFFF........FFFF",
+"ZZZZ........ZZZZ",
 ];
 const BODY_RUN2 = [
-"....SSSSSS......",
-"...WWWWWWWWWW...",
-"...WWWWWWWWWW...",
-"...WWWWWWWWWW...",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-"...rRRRRRRRr....",
-".....SS..SS.....",
-".....SS..SS.....",
-"....RRR.RRR.....",
-"....WWW.WWW.....",
+"....ssssssss....",
+"...LLWWWWWWLL...",
+"..SWWWWWWWWWWS..",
+"..SWWWWWWWWWWS..",
+"...wwwwwwwwww...",
+"...BBBBYYBBBB...",
+"...RRRRRRRRRR...",
+"....RRRRRRRR....",
+"....RRR..RRR....",
+"....rr....rr....",
+"....FFF..FFF....",
+"...FFFF..FFFF...",
+"...ZZZZ..ZZZZ...",
 ];
 const BODY_RUN3 = [
-"....SSSSSS......",
-"..SWWWWWWWWWW...",
-"..SWWWWWWWWWW...",
-"..SWWWWWWWWWW...",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-"...rRRRRRRRr....",
-"....SSS..SS.....",
-"...SS......SS...",
-"...RRR....RRR...",
-"...WWW....WWW...",
+"....ssssssss....",
+"..LLWWWWWWWWLL..",
+".SWWWWWWWWWWWWS.",
+".SWWWWWWWWWWWW..",
+"..swwwwwwwwwws..",
+"...BBBBYYBBBB...",
+"...RRRRRRRRRR...",
+"...RRRR..RRRRR..",
+"..RRRR....RRRR..",
+"..rrr......rrr..",
+"..FFF......FFF..",
+".FFFF......FFFF.",
+".ZZZZ......ZZZZ.",
 ];
 const BODY_JUMP = [
-"....SSSSSS..SS..",
-"..SWWWWWWWWWWSS.",
-".SSWWWWWWWWWWSS.",
+"..SSssssssssSS..",
+".SLLWWWWWWWWLLS.",
+"..SWWWWWWWWWWS..",
 "...WWWWWWWWWW...",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-".RRRR....RRRR...",
-".SSS......SSS...",
-".SS........SS...",
-"RRR........RRR..",
-"WWW........WWW..",
+"...wwwwwwwwww...",
+"...BBBBYYBBBB...",
+"..RRRRRRRRRRRR..",
+".RRRRR....RRRRR.",
+".rrrr......rrrr.",
+"FFFF........FFFF",
+"ZZZZ........ZZZZ",
+"................",
+"................",
 ];
 const BODY_FALL = [
-"....SSSSSS..SS..",
-"..SWWWWWWWWWWSS.",
-".SSWWWWWWWWWWSS.",
+".SS.ssssssss.SS.",
+"..SLWWWWWWWWLS..",
 "...WWWWWWWWWW...",
-"...wwwwwwwww....",
-"...RRRRRRRRR....",
-"..RRRRRRRRRRR...",
-"..RRRRRRRRRRR...",
-"...RRRRRRRRR....",
-"....SS....SS....",
-"....SS....SS....",
-"...RRR....RRR...",
-"...WWW....WWW...",
+"...WWWWWWWWWW...",
+"...wwwwwwwwww...",
+"...BBBBYYBBBB...",
+"...RRRRRRRRRR...",
+"...RRRR..RRRR...",
+"...rrr....rrr...",
+"...FFF....FFF...",
+"..FFFF....FFFF..",
+"..ZZZZ....ZZZZ..",
+"................",
 ];
 function heroPal(p) {
-  return { H: p.hair, h: "#3a3842", K: p.glass, S: p.skin, m: p.mouth,
-           W: p.tank, w: p.tankD, R: p.red, r: p.redD };
+  return {
+    H: p.hair, h: p.hairL || "#3e3c4c",
+    K: p.glass || "#141620", G: p.glassG || "#7ae8ff",
+    S: p.skin, s: p.skinD || "#d49b6a", m: p.mouth || "#d96b6b",
+    W: p.tank, w: p.tankD || "#b8c0cc", L: p.tankL || "#ffffff",
+    B: p.beltD || "#302820", Y: p.belt || PAL.gold,
+    R: p.red, r: p.redD || "#1a2530",
+    F: p.shoes || "#d03028", f: p.shoesD || "#8c1410", Z: "#f2f4f8",
+  };
 }
 function bakeHeroFrame(body, p) {
   return bake(16, 26, g => {
@@ -230,16 +239,17 @@ function bakeHeroSet(p) {
   };
 }
 const HERO_G = bakeHeroSet(PAL_GOLD);   // star-flash variant (base set lives in character-data.js)
-const HEAD_ICON = bakeMap([
+const HEAD_ICON_MAP = [
 ".HHHHHH.",
-"HHHHHHHH",
-"HKKKKKKH",
-"HKKKKKKH",
+"HHhHHHHH",
 "HSSSSSSH",
-"HSSmmSSH",
-"HHHHHHHH",
-".HHHHHH.",
-], { H: PAL.hair, K: PAL.glass, S: PAL.skin, m: PAL.mouth });
+"HKKKKKKH",
+"HKGKKGKH",
+"HSSSSSSH",
+".HSmmSH.",
+"..ssss..",
+];
+let HEAD_ICON = bakeMap(HEAD_ICON_MAP, heroPal(PAL));
 
 // ----- goomba -----
 const GOOMBA_WALK = [[
@@ -418,20 +428,76 @@ const DIRT_ROWS = [
 "DDDDDDDDDDDeDDDD","DDDDdDDDDDDDDDDD","DDDDDDDDDDDDDDDD","DeDDDDDDDDDDDDDD",
 ];
 const TILES = {};
-TILES.groundTop = bakeMap([
-"AAAAAAAAGGGGGGGG",
-"GGGGgGGGGGGGgGGG",
-"GGGGGGGGGgGGGGGG",
-"GgGGGGGGGGGGGgGG",
-].concat(DIRT_ROWS), { A: PAL.grassL, G: PAL.grass, g: PAL.grassD, D: PAL.dirt, d: PAL.dirtD, e: PAL.dirtL });
-TILES.groundFill = bakeMap(DIRT_ROWS.concat(DIRT_ROWS.slice().reverse()),
-  { D: PAL.dirt, d: PAL.dirtD, e: PAL.dirtL });
-TILES.brick = bakeMap(["hhhhhhhhhhhhhhhh"]
+const GROUND_TOP_ROWS = [
+  "AAAAAAAAGGGGGGGG",
+  "GGGGgGGGGGGGgGGG",
+  "GGGGGGGGGgGGGGGG",
+  "GgGGGGGGGGGGGgGG",
+].concat(DIRT_ROWS);
+const GROUND_FILL_ROWS = DIRT_ROWS.concat(DIRT_ROWS.slice().reverse());
+const BRICK_ROWS = ["hhhhhhhhhhhhhhhh"]
   .concat(Array(6).fill("h" + "o".repeat(13) + "uu"))
   .concat(["uuuuuuuuuuuuuuuu"])
   .concat(Array(7).fill("ohooooou" + "h" + "oooooouu"))
-  .concat(["uuuuuuuuuuuuuuuu"]),
-  { h: PAL.brickL, o: PAL.brick, u: PAL.brickD });
+  .concat(["uuuuuuuuuuuuuuuu"]);
+
+function makeThemeTiles(gPal, bPal) {
+  return {
+    groundTop: bakeMap(GROUND_TOP_ROWS, gPal),
+    groundFill: bakeMap(GROUND_FILL_ROWS, gPal),
+    brick: bakeMap(BRICK_ROWS, bPal),
+  };
+}
+
+const DAY_TILES = makeThemeTiles(
+  { A: PAL.grassL, G: PAL.grass, g: PAL.grassD, D: PAL.dirt, d: PAL.dirtD, e: PAL.dirtL },
+  { h: PAL.brickL, o: PAL.brick, u: PAL.brickD }
+);
+TILES.groundTop = DAY_TILES.groundTop;
+TILES.groundFill = DAY_TILES.groundFill;
+TILES.brick = DAY_TILES.brick;
+
+const THEME_TILES = {
+  day: DAY_TILES,
+  underground: makeThemeTiles(
+    { A: "#68b8d8", G: "#3878a0", g: "#1c4868", D: "#1c344c", d: "#101e30", e: "#2c5070" },
+    { h: "#6898c0", o: "#386088", u: "#142840" }
+  ),
+  sunset: makeThemeTiles(
+    { A: "#ffd24c", G: "#d87828", g: "#903c10", D: "#703018", d: "#481c0c", e: "#984824" },
+    { h: "#ffb060", o: "#c85820", u: "#501800" }
+  ),
+  castle: makeThemeTiles(
+    { A: "#a8b0bc", G: "#707884", g: "#484e58", D: "#484c54", d: "#2c3038", e: "#646a74" },
+    { h: "#9098a4", o: "#585e68", u: "#242830" }
+  ),
+};
+
+const PLATFORM_TILE = bakeMap([
+  "LLLLLLLLLLLLLLLL",
+  "GGGGGGGGGGGGGGGG",
+  "GDDDDGDDDDGDDDDG",
+  "GDDDDGDDDDGDDDDG",
+  "GGGGGGGGGGGGGGGG",
+  "DDDDDDDDDDDDDDDD",
+  "................",
+  "................",
+], { L: PAL.goldL, G: PAL.gold, D: PAL.goldD });
+
+const FIREBALL_SPR = bakeMap([
+  ".....YY.....",
+  "....YYYY....",
+  "...YYOOYY...",
+  "..YYOOOOYY..",
+  ".YYOORROOYY.",
+  ".YOORRRROOY.",
+  "YYOORWWROOYY",
+  "YYOORWWROOYY",
+  ".YOORRRROOY.",
+  ".YYOORROOYY.",
+  "..YYOOOOYY..",
+  "...RRRRRR...",
+], { Y: "#ffefad", O: "#ff9a1a", R: "#e82810", W: "#ffffff" });
 const QBASE = [
 "LLLLLLLLLLLLLLLD",
 "LYYYYYYYYYYYYYYD",
@@ -495,29 +561,40 @@ TILES.pipeBL = bakeMap(Array(16).fill(".pPPPpppppppppq."), PIPE_PAL);
 TILES.pipeBR = bakeMap(Array(16).fill(".pppppppppppppq."), PIPE_PAL);
 
 // ----- background pieces -----
-const CLOUD = bake(38, 18, g => {
-  const P = (cx, cy, r) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); } };
-  g.fillStyle = PAL.cloud; P(11, 11, 7); P(19, 7, 9); P(28, 11, 7); g.fillRect(4, 11, 31, 6);
-  g.fillStyle = PAL.cloudSh; g.fillRect(4, 15, 31, 2);
-});
-function bakeHill(w, h) {
+function bakeCloud(mainCol, shadeCol) {
+  return bake(38, 18, g => {
+    const P = (cx, cy, r) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); } };
+    g.fillStyle = mainCol; P(11, 11, 7); P(19, 7, 9); P(28, 11, 7); g.fillRect(4, 11, 31, 6);
+    g.fillStyle = shadeCol; g.fillRect(4, 15, 31, 2);
+  });
+}
+const CLOUD = bakeCloud(PAL.cloud, PAL.cloudSh);
+const CLOUD_SUNSET = bakeCloud("#ffd4b8", "#e89888");
+function bakeHill(w, h, fillCol, edgeCol) {
+  fillCol = fillCol || PAL.hill;
+  edgeCol = edgeCol || PAL.hillD;
   return bake(w, h, g => {
     for (let j = 0; j < h; j++) {
       const half = Math.max(2, Math.floor((w / 2) * ((j + 1) / h) / 2) * 2);
       const y = j;
-      g.fillStyle = PAL.hill; g.fillRect(w / 2 - half, y, half * 2, 1);
-      g.fillStyle = PAL.hillD; g.fillRect(w / 2 - half, y, 1, 1); g.fillRect(w / 2 + half - 1, y, 1, 1);
+      g.fillStyle = fillCol; g.fillRect(w / 2 - half, y, half * 2, 1);
+      g.fillStyle = edgeCol; g.fillRect(w / 2 - half, y, 1, 1); g.fillRect(w / 2 + half - 1, y, 1, 1);
     }
-    g.fillStyle = PAL.hillD;
+    g.fillStyle = edgeCol;
     g.fillRect(w / 2 - 1, 4, 2, 2); g.fillRect(w / 2 - 8, h - 10, 2, 2); g.fillRect(w / 2 + 6, h - 10, 2, 2);
   });
 }
 const HILL_BIG = bakeHill(96, 40), HILL_SMALL = bakeHill(64, 26);
-const BUSH = bake(46, 16, g => {
-  const P = (cx, cy, r, col) => { g.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); } };
-  P(10, 9, 7, PAL.grass); P(23, 6, 9, PAL.grass); P(36, 9, 7, PAL.grass);
-  g.fillStyle = PAL.grass; g.fillRect(3, 9, 40, 7);
-  g.fillStyle = PAL.grassD; g.fillRect(3, 14, 40, 2);
-  g.fillStyle = PAL.grassL; g.fillRect(22, 0, 2, 1); g.fillRect(9, 3, 2, 1); g.fillRect(35, 3, 2, 1);
-});
+const HILL_SUNSET_BIG = bakeHill(96, 40, "#a84424", "#6e2412"), HILL_SUNSET_SMALL = bakeHill(64, 26, "#a84424", "#6e2412");
+function bakeBush(mainCol, darkCol, lightCol) {
+  return bake(46, 16, g => {
+    const P = (cx, cy, r, col) => { g.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - w, cy + dy, w * 2 + 1, 1); } };
+    P(10, 9, 7, mainCol); P(23, 6, 9, mainCol); P(36, 9, 7, mainCol);
+    g.fillStyle = mainCol; g.fillRect(3, 9, 40, 7);
+    g.fillStyle = darkCol; g.fillRect(3, 14, 40, 2);
+    g.fillStyle = lightCol; g.fillRect(22, 0, 2, 1); g.fillRect(9, 3, 2, 1); g.fillRect(35, 3, 2, 1);
+  });
+}
+const BUSH = bakeBush(PAL.grass, PAL.grassD, PAL.grassL);
+const BUSH_SUNSET = bakeBush("#c86820", "#7c3008", "#ffd24c");
 

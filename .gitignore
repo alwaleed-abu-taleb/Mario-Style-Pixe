@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+firmware/*/.pio/
+.idea/
+.kilo/
+title-before.png
+title-after.png
+title-probe.js

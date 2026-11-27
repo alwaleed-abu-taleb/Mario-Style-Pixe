@@ -12,9 +12,12 @@
 // Loads between preview-panel.js and game.js. Everything it needs from
 // game.js (ctx, canvasPoint, VW/VH, PAL, text, SFX, window.gameState) is only
 // touched at runtime, after game.js has run -- never at load time.
+//
+// window.gameMode === "manual" (src/mode-switch.js, the default) hides the SCAN
+// button and refuses to open the camera; the scanner is CAMERA-mode only.
 
 // ---- layout (internal 480x272 resolution) ------------------------------
-const WC_SCAN = { x: 8, y: 170, w: 88, h: 15 };   // below the color picker column
+const WC_SCAN = { x: 4, y: 132, w: 86, h: 15 };    // left column, above the MODE button in camera mode
 const WC_PW = 200, WC_PH = 150;                    // centered modal panel
 const WC_BTN_Y = 130, WC_BTN_H = 14, WC_BTN_W = 82;   // panel-relative button bar
 const WC_HIT_PAD = 2;                              // grow buttons into tappable areas
@@ -45,13 +48,20 @@ function wcBtnHit(p) {
 // ---- title-screen HTML overlay -----------------------------------------
 // game.js re-toggles the "hidden" class every frame, so the overlay is dimmed
 // with inline styles that win over the class rule while the camera panel is up.
+// The children are disabled too: "#titleUI>*{pointer-events:auto}" would
+// otherwise keep the invisible START button on top of the CAPTURE / CANCEL
+// buttons (z-index 5 beats the canvas) and start the game on a capture tap.
 function wcHideTitleUI() {
   const t = document.getElementById("titleUI");
-  if (t) { t.style.opacity = "0"; t.style.pointerEvents = "none"; }
+  if (!t) return;
+  t.style.opacity = "0"; t.style.pointerEvents = "none";
+  for (const c of t.children) c.style.pointerEvents = "none";
 }
 function wcRestoreTitleUI() {
   const t = document.getElementById("titleUI");
-  if (t) { t.style.opacity = ""; t.style.pointerEvents = ""; }
+  if (!t) return;
+  t.style.opacity = ""; t.style.pointerEvents = "";
+  for (const c of t.children) c.style.pointerEvents = "";
 }
 
 // ---- camera lifecycle --------------------------------------------------
@@ -119,6 +129,7 @@ function wcCapture() {
 // ---- input (canvas-only, like the color picker) ------------------------
 function wcClick(e) {
   if (window.gameState !== 0) return;               // title screen only
+  if (window.gameMode === "manual") return;         // manual mode: no scanner
   initAudio();
   if (wcState === "live") {
     const hit = wcBtnHit(canvasPoint(e));
@@ -131,7 +142,7 @@ function wcClick(e) {
 wcCanvas.addEventListener("click", wcClick);
 
 function wcMove(e) {
-  if (window.gameState !== 0) { wcScanHover = wcCapHover = wcCanHover = false; return; }
+  if (window.gameState !== 0 || window.gameMode === "manual") { wcScanHover = wcCapHover = wcCanHover = false; return; }
   const p = canvasPoint(e);
   let over = null;
   if (wcState === "live") over = wcBtnHit(p);
@@ -142,10 +153,6 @@ function wcMove(e) {
   else if (wcCursorSet) { wcCanvas.style.cursor = "default"; wcCursorSet = false; }
 }
 wcCanvas.addEventListener("mousemove", wcMove);
-
-addEventListener("keydown", e => {
-  if (e.key === "Escape" && wcState === "live") { SFX.bump(); wcClose(); }
-});
 
 // ---- drawing -----------------------------------------------------------
 function wcOutline(x, y, w, h, col) {         // 1px box outline one pixel out
@@ -218,7 +225,8 @@ function drawWebcam() {
     if (wcState !== "idle" || wcDeniedUntil) { wcClose(); wcDeniedUntil = 0; }
     return;
   }
-  if (wcState === "idle") drawScanButton();
+  if (window.gameMode === "manual" && wcState !== "idle") wcClose();   // manual mode owns the title screen
+  if (wcState === "idle" && window.gameMode === "camera") drawScanButton();
   else if (wcState === "opening") {
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, VW, VH);
     text(ctx, "OPENING CAMERA...", Math.floor(VW / 2 - 51), 128, 1, PAL.white, PAL.black);
@@ -246,9 +254,11 @@ function drawWebcam() {
   }
 }
 
-// own rAF loop, registered after color-picker.js's so this draws on top of
-// the title scene each frame (game.js / assets.js / character-data.js untouched)
+// own rAF loop, registered from DOMContentLoaded only (never setTimeout(0)):
+// a zero timer can fire during a parser yield before game.js registers its
+// frameLoop, which would put this loop before the game's clear+render and
+// erase the scanner every frame. DOMContentLoaded runs after every script has
+// parsed, so this always draws on top of the title scene.
 function wcFrame() { requestAnimationFrame(wcFrame); drawWebcam(); }
 function wcStart() { if (wcLoopOn) return; wcLoopOn = true; requestAnimationFrame(wcFrame); }
-setTimeout(wcStart, 0);
 addEventListener("DOMContentLoaded", wcStart);

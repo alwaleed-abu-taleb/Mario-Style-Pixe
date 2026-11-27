@@ -1,0 +1,12 @@
+{
+  "name": "pixel-hero-verify",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Phase 3 'Scan -> Play' verification harness for the pixel-hero project.",
+  "scripts": {
+    "verify": "node verify.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

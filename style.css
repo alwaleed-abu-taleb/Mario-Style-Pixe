@@ -1,39 +1,58 @@
   html,body{margin:0;padding:0;height:100%;background:#0d0d12;overflow:hidden}
   body{display:flex;align-items:center;justify-content:center}
-  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
-  canvas:fullscreen{width:100vw !important;height:100vh !important;object-fit:contain}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;outline:none}
+  :fullscreen body, :-webkit-full-screen body{width:100vw;height:100vh}
 
-  /* ---- epic title screen overlay ---- */
-  #titleUI{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:14px;z-index:5;pointer-events:none;
+  /* ---- epic title screen overlay (scaled to canvas via --cs) ---- */
+  #titleUI{position:fixed;inset:0;margin:auto;
+    width:calc(480px * var(--cs, 1));height:calc(272px * var(--cs, 1));
+    box-sizing:border-box;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-start;gap:calc(5px * var(--cs, 1));z-index:5;pointer-events:none;
+    padding-top:calc(68px * var(--cs, 1));
     transition:opacity .6s ease, transform .6s ease}
-  #titleUI.hidden{opacity:0;transform:translateY(-14px)}
+  /* visibility:hidden also drops the children (#titleUI>* keep pointer-events:auto)
+     from the hit-test + focus order, so the invisible name input / START button
+     can no longer swallow clicks or steal keyboard focus mid-game. The flip is
+     delayed until the opacity fade finishes so the transition still plays. */
+  #titleUI.hidden{opacity:0;transform:translateY(-10px);visibility:hidden;
+    transition:opacity .18s ease, transform .18s ease, visibility 0s linear .18s}
   #titleUI>*{pointer-events:auto}
-  #titleMsg{font-family:"Courier New",monospace;font-weight:bold;font-size:clamp(14px,2.6vw,22px);
-    color:#fff;letter-spacing:1px;text-align:center;
-    text-shadow:0 0 10px #ff6ec7,0 0 22px #ff6ec7,2px 2px 0 #000;
+  #titleUI.hidden>*{pointer-events:none}
+  #titleMsg{font-family:"Courier New",monospace;font-weight:bold;
+    font-size:calc(9px * var(--cs, 1));line-height:1.15;
+    color:#fff;letter-spacing:calc(0.5px * var(--cs, 1));text-align:center;
+    text-shadow:0 0 8px #ff6ec7,0 0 18px #ff6ec7,1px 1px 0 #000;
     animation:msgPulse 1.6s ease-in-out infinite}
-  @keyframes msgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-  #nameInput{font-family:"Courier New",monospace;font-weight:bold;font-size:clamp(16px,2.8vw,24px);
-    letter-spacing:3px;text-align:center;color:#fff;width:min(340px,72vw);padding:10px 14px;
-    background:rgba(8,10,32,.8);border:3px solid #fff;outline:none;border-radius:4px;
-    box-shadow:0 0 12px #48e0ff,inset 0 0 12px rgba(72,224,255,.35);
+  @keyframes msgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  #nameInput{font-family:"Courier New",monospace;font-weight:bold;
+    font-size:calc(9.5px * var(--cs, 1));line-height:1.15;
+    letter-spacing:calc(1.5px * var(--cs, 1));text-align:center;color:#fff;
+    width:calc(172px * var(--cs, 1));box-sizing:border-box;
+    padding:calc(4px * var(--cs, 1)) calc(8px * var(--cs, 1));
+    background:rgba(8,10,32,.85);border:calc(1.5px * var(--cs, 1)) solid #fff;
+    outline:none;border-radius:calc(3px * var(--cs, 1));
+    box-shadow:0 0 10px #48e0ff,inset 0 0 10px rgba(72,224,255,.35);
     transition:box-shadow .2s,border-color .2s}
-  #nameInput::placeholder{color:rgba(255,255,255,.45);letter-spacing:2px}
-  #nameInput:focus{border-color:#48e0ff;box-shadow:0 0 22px #48e0ff,inset 0 0 16px rgba(72,224,255,.5)}
-  #startBtn{font-family:"Courier New",monospace;font-weight:bold;font-size:clamp(16px,2.8vw,24px);
-    letter-spacing:3px;color:#fff;padding:12px 34px;cursor:pointer;border:3px solid #fff;
-    border-radius:6px;background:linear-gradient(180deg,#ffd23f 0%,#ff8c1a 60%,#f05a28 100%);
-    box-shadow:0 0 14px rgba(255,180,40,.8),0 4px 0 #7c2d00;
+  #nameInput::placeholder{color:rgba(255,255,255,.5);letter-spacing:calc(1px * var(--cs, 1))}
+  #nameInput:focus{border-color:#48e0ff;box-shadow:0 0 18px #48e0ff,inset 0 0 14px rgba(72,224,255,.5)}
+  #startBtn{font-family:"Courier New",monospace;font-weight:bold;
+    font-size:calc(10px * var(--cs, 1));line-height:1.15;
+    letter-spacing:calc(1.5px * var(--cs, 1));color:#fff;
+    padding:calc(5px * var(--cs, 1)) calc(16px * var(--cs, 1));cursor:pointer;
+    border:calc(1.5px * var(--cs, 1)) solid #fff;
+    border-radius:calc(4px * var(--cs, 1));
+    background:linear-gradient(180deg,#ffd23f 0%,#ff8c1a 60%,#f05a28 100%);
+    box-shadow:0 0 12px rgba(255,180,40,.8),0 calc(2px * var(--cs, 1)) 0 #7c2d00;
     transition:transform .15s,box-shadow .15s,filter .15s}
-  #startBtn:hover{transform:scale(1.09) rotate(-1deg);filter:brightness(1.12);
-    box-shadow:0 0 26px rgba(255,200,60,1),0 5px 0 #7c2d00}
-  #startBtn:active{transform:scale(.95);box-shadow:0 0 10px rgba(255,180,40,.8),0 1px 0 #7c2d00}
+  #startBtn:hover{transform:scale(1.07) rotate(-1deg);filter:brightness(1.12);
+    box-shadow:0 0 22px rgba(255,200,60,1),0 calc(3px * var(--cs, 1)) 0 #7c2d00}
+  #startBtn:active{transform:scale(.95);box-shadow:0 0 8px rgba(255,180,40,.8),0 1px 0 #7c2d00}
 
   /* ---- name change popup (CHG button) ---- */
   #nameModal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     background:rgba(0,0,0,.45);z-index:6;opacity:1;transition:opacity .2s ease}
-  #nameModal.hidden{opacity:0;pointer-events:none}
+  #nameModal.hidden{opacity:0;pointer-events:none;visibility:hidden;
+    transition:opacity .2s ease, visibility 0s linear .2s}
   #nameModalBox{background:rgba(5,6,20,.92);border:3px solid #fff;border-radius:4px;
     padding:16px 26px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;
     min-width:min(400px,86vw);box-shadow:0 0 28px rgba(0,0,0,.7),inset 0 0 18px rgba(72,224,255,.08);
