@@ -20,6 +20,8 @@ A lightweight, zero-dependency 16-bit style browser platformer where **you** pai
 - **Real-Time Hero & Monster Customizer:** Recolor every hero part and monster palette (`BODY`, `FACE`, `TRIM`, `EYES`) directly on the title screen with live dual preview (`Hero` + `Goomba` / `Koopa`) and per-hero `localStorage` persistence.
 - **Physical Paper Template & OpenCV Scanner:** Print [`templates/hero_template_printable.png`](templates/hero_template_printable.png), color it with markers or pencils, and hold it up to your webcam (`MODE: CAMERA`) so Python OpenCV extracts all 5 zones onto your Main Hero automatically.
 - **4 Classic Themed Worlds (`1-1` to `1-4`):** Hand-crafted progression from Overworld Grasslands to Underground Caverns, Sunset Sky Bridges, and Bowser's Lava Castle.
+- **Pac-Man-Inspired Enemy AI:** Ground monsters switch dynamically between `PATROL`, `CHASE` (Goomba direct pursuit + Koopa ambush prediction), and `FRIGHTENED` flee mode when you collect a Star — with ledge guards so monsters never wander into pits.
+- **Dynamic Hero-Colored Goal Flag:** Every level ends with a waving 16-bit golden star banner whose colors automatically adapt to your active hero's custom palette.
 - **Responsive Desktop, Mobile & Fullscreen:** Crisp `480×272` pixel-art canvas that scales cleanly to phones, tablets, laptops, and fullscreen (`F` key / `FULL` touch button) while keeping the title UI and name input intact.
 - **100% Procedural Graphics & Chiptune Audio:** Every sprite, tile, sound effect, and 2-voice chiptune soundtrack is generated in pure JavaScript (`Canvas 2D` + `Web Audio API`) with zero external asset downloads.
 - **ESP32 Arcade Hardware (`firmware/`):** Optional hardware bridge for **ESP32-CAM** snapshot scanning and a 3-button **ESP32 WebSocket Gamepad** — see the [Arcade Hardware Guide](docs/arcade-hardware.md).
@@ -135,9 +137,16 @@ python scan_server.py
 
 ---
 
-## 🌐 Deploying to GitHub Pages
+## 🌐 Deployment
+
+### Static Frontend (GitHub Pages — 100% Free)
+The playable game (`index.html`, `style.css`, and `src/*.js`) requires zero build steps and runs statically on **GitHub Pages**:
 
 1. Push this repository to GitHub (`main` branch).
-2. Go to **Repository Settings → Pages → Build and deployment**.
+2. Open **Settings → Pages → Build and deployment**.
 3. Set **Source** to `Deploy from a branch`, select `main` and `/ (root)`, then click **Save**.
-4. Your playable portfolio link will be live at `https://<username>.github.io/<repo-name>/`!
+4. Play live at **[https://alwaleed-abu-taleb.github.io/Mario-Style-Pixe/](https://alwaleed-abu-taleb.github.io/Mario-Style-Pixe/)**.
+
+### Optional Camera & Arcade Backend (`scan_server.py`)
+- **Local:** Run `pip install -r requirements.txt && python scan_server.py` alongside `python -m http.server 8080` to enable `MODE: CAMERA` and ESP32 WebSocket input on `localhost:5000`.
+- **Cloud (Optional):** Deploy `scan_server.py` + `vision_scanner.py` to any free Python host (**Render** or **Hugging Face Spaces**) to serve OpenCV scanning over HTTPS/WSS.
