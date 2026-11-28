@@ -212,8 +212,8 @@ function respawnPlayer() {
 }
 // enemies get a level-based speed scale + per-enemy variance
 function enemySpeed(base) { return base * (0.95 + Math.random() * 0.4) * (1 + worldIx * 0.2); }
-function mkGoomba(x, y) { const s = enemySpeed(0.5); return { kind: "goomba", x, y, w: 12, h: 12, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0 }; }
-function mkKoopa(x, y)  { const s = enemySpeed(0.6); return { kind: "koopa",  x, y, w: 12, h: 16, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0, turnTo: 1 }; }
+function mkGoomba(x, y) { const s = enemySpeed(0.5); return { kind: "goomba", x, y, w: 12, h: 12, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0, mode: "patrol", aiCd: 0, ledgeLock: 0, alertT: 0 }; }
+function mkKoopa(x, y)  { const s = enemySpeed(0.6); return { kind: "koopa",  x, y, w: 12, h: 16, vx: -s, spd: s, vy: 0, active: false, dead: false, squashT: 0, animT: 0, hesitate: 0, turnTo: 1, mode: "patrol", aiCd: 0, ledgeLock: 0, alertT: 0 }; }
 function mkPlant(x, y)  { return { x: x * T + 9, topY: y * T, h: 0, state: 0, t: 90 + Math.random() * 80, dead: false, gone: false }; }
 
 function startGame() {
@@ -643,9 +643,41 @@ function updatePlay() {
       if (en.kind === "goomba" && en.squashT > 0) en.squashT--;
       continue;
     }
+    if (en.aiCd > 0) en.aiCd--;
+    if (en.ledgeLock > 0) en.ledgeLock--;
+    if (en.alertT > 0) en.alertT--;
+
     if (en.hesitate > 0) {
       en.vx = 0;
       if (--en.hesitate === 0) en.vx = en.spd * (en.turnTo || 1);
+    } else if (en.grounded && en.ledgeLock === 0 && !p.dead) {
+      // Pac-Man-inspired modes: FRIGHTENED (Star power), CHASE (Blinky/Pinky), PATROL
+      const dx = (p.x + p.w / 2) - (en.x + en.w / 2);
+      const dy = Math.abs(p.y - en.y);
+      if (p.star > 0 && Math.abs(dx) < 150 && dy < 72) {
+        const wantDir = dx >= 0 ? -1 : 1;
+        const canStep = solidAtPx(wantDir > 0 ? en.x + en.w + 4 : en.x - 4, en.y + en.h + 2);
+        if ((en.mode !== "flee" || en.aiCd === 0) && canStep) {
+          en.vx = wantDir * en.spd * 1.25;
+          en.aiCd = 14;
+        }
+        en.mode = "flee";
+      } else if (Math.abs(dx) < 120 && dy < 56) {
+        const tx = en.kind === "koopa" ? (p.x + p.face * 28) : p.x;
+        const tdx = (tx + p.w / 2) - (en.x + en.w / 2);
+        if (en.mode === "patrol") en.alertT = 24;
+        en.mode = "chase";
+        if (en.aiCd === 0 && Math.abs(tdx) > 8) {
+          const wantDir = tdx > 0 ? 1 : -1;
+          if (solidAtPx(wantDir > 0 ? en.x + en.w + 4 : en.x - 4, en.y + en.h + 2)) {
+            en.vx = wantDir * en.spd * (en.kind === "koopa" ? 1.4 : 1.3);
+          }
+          en.aiCd = 16;
+        }
+      } else {
+        en.mode = "patrol";
+        en.vx = (en.vx >= 0 ? 1 : -1) * en.spd;
+      }
     } else if (Math.abs(en.vx) < 0.1) {
       en.vx = -en.spd;
     }
@@ -654,6 +686,7 @@ function updatePlay() {
     if (en.hitWall) {
       en.vx = -en.hitWall * en.spd;
       en.turnTo = -en.hitWall;
+      en.aiCd = 28;
     }
     moveEntY(en);
     // Ledge guard for ALL ground monsters (neither Goomba nor Koopa should walk into pits)
@@ -662,6 +695,7 @@ function updatePlay() {
       const aheadX = dir > 0 ? en.x + en.w + 2 : en.x - 2;
       if (!solidAtPx(aheadX, en.y + en.h + 2)) {
         en.x -= dir * 2;
+        en.ledgeLock = 32;
         if (en.kind === "koopa") {
           en.hesitate = 18;
           en.turnTo = -dir;
@@ -672,7 +706,7 @@ function updatePlay() {
       }
     }
     if (en.y > VH + 60) { en.dead = true; en.squashT = 0; continue; }
-    en.animT++;
+    en.animT += (en.mode === "chase" || en.mode === "flee") ? 1.5 : 1;
     if (p.x < en.x + en.w && p.x + p.w > en.x && p.y < en.y + en.h && p.y + p.h > en.y) {
       if (p.star > 0) { killEnemy(en); continue; }
       const falling = p.vy > 0;
@@ -1018,9 +1052,15 @@ function render() {
       else if (!en.dead) drawSpriteC((g ? g.walk : GOOMBA_F)[Math.floor(en.animT / 12) % 2], en.x - 2, en.y + en.h - 16, false);
     } else {
       const k = MONSTER_SPRITES.koopa;
-      drawSpriteC((k ? k.walk : KOOPA_F)[Math.floor(en.animT / 10) % 2], en.x - 2, en.y + en.h - 20, en.dead);
-      if (en.hesitate > 0)
-        text(ctx, "!", Math.floor(en.x + 4 - camX), Math.floor(en.y - 12), 1, PAL.goldL, PAL.black);
+      drawSpriteC((k ? k.walk : KOOPA_F)[Math.floor(en.animT / 10) % 2], en.x - 2, en.y + en.h - 20, en.dead || en.vx > 0);
+    }
+    if (!en.dead) {
+      if (en.mode === "flee" && frame % 12 < 6) {
+        text(ctx, "!", Math.floor(en.x + 4 - camX), Math.floor(en.y - 12), 1, "#48e0ff", PAL.black);
+      } else if (en.hesitate > 0 || en.alertT > 0) {
+        const col = en.alertT > 0 ? PAL.red : PAL.goldL;
+        text(ctx, "!", Math.floor(en.x + 4 - camX), Math.floor(en.y - 12), 1, col, PAL.black);
+      }
     }
   }
 
