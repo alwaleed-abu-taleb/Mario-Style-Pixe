@@ -949,16 +949,48 @@ function render() {
     } else ctx.drawImage(FIREBALL_SPR, fx, fy);
   }
 
-  if (flag) {                                        // flagpole
+  if (flag) {                                        // flagpole + hero-colored golden star banner
     const px = Math.floor(flag.x - camX);
     ctx.fillStyle = PAL.pole;
     ctx.fillRect(px, flag.y - 9 * T, 2, 9 * T);
     ctx.fillStyle = PAL.gold; ctx.fillRect(px - 1, flag.y - 9 * T - 4, 4, 4);
-    const fy = (state === FLAGSEQ || state === COMPLETE) && flagAnim
-      ? Math.min(flag.y - 14, flag.flagY + flagAnim.t * 3) : flag.flagY;
-    ctx.fillStyle = PAL.red;
-    ctx.fillRect(px - 12, Math.floor(fy), 12, 9);
-    ctx.fillStyle = PAL.white; ctx.fillRect(px - 10, Math.floor(fy) + 2, 4, 2);
+    const fy = Math.floor((state === FLAGSEQ || state === COMPLETE) && flagAnim
+      ? Math.min(flag.y - 14, flag.flagY + flagAnim.t * 3) : flag.flagY);
+    const hc = (typeof CharacterData !== "undefined" && CharacterData.colors) || {};
+    const bodyCol = hc.body || PAL.red;
+    const trimCol = hc.hair || PAL.gold;
+    const darkCol = typeof shadeHex === "function" ? shadeHex(bodyCol, 0.58) : PAL.black;
+    const STAR = [
+      "....O....",
+      "...OGO...",
+      "..OGHGO..",
+      "OOGGHGGOO",
+      "OGGHHHGGO",
+      ".OGGGGGO.",
+      ".OGOGOGO.",
+      "OGO...OGO",
+      ".O.....O.",
+    ];
+    for (let col = 0; col < 21; col++) {
+      const wy = col < 7 ? Math.round(Math.sin(frame / 9)) : col < 14 ? Math.round(Math.sin(frame / 9 + 0.9)) : 0;
+      const bx = px - 21 + col, by = fy + wy;
+      if (col === 0) {
+        ctx.fillStyle = darkCol; ctx.fillRect(bx, by, 1, 13);
+      } else {
+        ctx.fillStyle = darkCol; ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx, by + 12, 1, 1);
+        ctx.fillStyle = trimCol; ctx.fillRect(bx, by + 1, 1, 1); ctx.fillRect(bx, by + 11, 1, 1);
+        ctx.fillStyle = bodyCol; ctx.fillRect(bx, by + 2, 1, 9);
+      }
+      const sx = col - 6;
+      if (sx >= 0 && sx < 9) {
+        for (let sy = 0; sy < 9; sy++) {
+          const ch = STAR[sy][sx];
+          if (ch === ".") continue;
+          ctx.fillStyle = ch === "O" ? "#181624" : ch === "H" ? "#fff4b0" : PAL.gold;
+          ctx.fillRect(bx, by + 2 + sy, 1, 1);
+        }
+      }
+    }
   }
 
   const cf = COIN_F[Math.floor(frame / 7) % 4];
