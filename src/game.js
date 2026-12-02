@@ -14,6 +14,7 @@ const T = 16;                        // tile size (ROWS lives in levels.js)
 const STEP = 1 / 60;               // fixed physics step
 
 function fitScreen() {
+  if (window.fitPhoneScreen && window.fitPhoneScreen()) return;
   const s = Math.min(innerWidth / VW, innerHeight / VH);
   cvs.style.width = Math.round(VW * s) + "px";
   cvs.style.height = Math.round(VH * s) + "px";
@@ -336,7 +337,7 @@ for (const b of tBtns) {
 // show the bar only on touch-sized screens and never on the title screen;
 // also releases any touch-held key if the bar vanishes mid-press
 function syncTouchUI() {
-  const show = touchUIOn && state !== TITLE;
+  const show = touchUIOn && state !== TITLE && !window.isPhoneUI;
   touchUI.classList.toggle("show", show);
   touchUI.setAttribute("aria-hidden", show ? "false" : "true");
   if (!show) for (const b of tBtns)
@@ -945,8 +946,9 @@ function heroFrame() {
 }
 
 function render() {
-  titleUI.classList.toggle("hidden", state !== TITLE);
+  titleUI.classList.toggle("hidden", state !== TITLE || !!window.isPhoneUI);
   syncTouchUI();
+  if (window.syncPhoneFrame) window.syncPhoneFrame();
   ctx.clearRect(0, 0, VW, VH);
   if (state === TITLE) { renderTitle(); return; }
 
@@ -1079,7 +1081,7 @@ function render() {
   if (state === COMPLETE) drawComplete();
   if (state === OVER) drawOver();
   if (state === WIN) drawWin();
-  if (state === PLAY && !paused && worldIx === 0 && hintT < 480 && !touchUIOn) drawKeyHints();
+  if (state === PLAY && !paused && worldIx === 0 && hintT < 480 && !touchUIOn && !window.isPhoneUI) drawKeyHints();
 }
 
 function drawHUD() {
@@ -1159,6 +1161,15 @@ function drawKeyHints() {
 }
 
 function drawPause() {
+  if (window.isPhoneUI) {
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, VW, VH);
+    text(ctx, "PAUSED", Math.floor(VW / 2 - (6 * 6 - 1) * 3 / 2), 68, 3, PAL.white, PAL.black);
+    const mLbl = "MUSIC: " + (muted ? "OFF" : "ON");
+    text(ctx, mLbl, Math.floor(VW / 2 - (mLbl.length * 6 - 1) / 2), 112, 1, PAL.white, PAL.black);
+    const rLbl = "TAP TO RESUME";
+    text(ctx, rLbl, Math.floor(VW / 2 - (rLbl.length * 6 - 1) / 2), 138, 1, PAL.goldL, PAL.black);
+    return;
+  }
   ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, VW, VH);
   text(ctx, "PAUSED", VW / 2 - 21, 84, 3, PAL.white, PAL.black);
   text(ctx, "ARROWS / WASD - MOVE   SPACE - JUMP", VW / 2 - 118, 126, 1, PAL.white);
@@ -1216,9 +1227,15 @@ function drawComplete() {
   } else {
     text(ctx, "GET READY FOR THE FINALE!", VW / 2 - 85, 160, 1, PAL.goldL, PAL.black);
   }
-  if (stateT > 40 && Math.floor(stateT / 20) % 2 === 0)
-    text(ctx, worldIx + 1 < LEVELS.length ? "PRESS ENTER FOR NEXT LEVEL" : "PRESS ENTER FOR THE FINALE",
-      VW / 2 - 96, 204, 1, PAL.white, PAL.black);
+  if (stateT > 40 && Math.floor(stateT / 20) % 2 === 0) {
+    if (window.isPhoneUI) {
+      const msg = worldIx + 1 < LEVELS.length ? "TAP FOR NEXT LEVEL" : "TAP FOR THE FINALE";
+      text(ctx, msg, Math.floor(VW / 2 - (msg.length * 6 - 1) / 2), 204, 1, PAL.white, PAL.black);
+    } else {
+      text(ctx, worldIx + 1 < LEVELS.length ? "PRESS ENTER FOR NEXT LEVEL" : "PRESS ENTER FOR THE FINALE",
+        VW / 2 - 96, 204, 1, PAL.white, PAL.black);
+    }
+  }
 }
 function drawOver() {
   ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, 0, VW, VH);
@@ -1226,6 +1243,13 @@ function drawOver() {
   text(ctx, big, Math.floor(VW / 2 - big.length * 6), 66, 2, PAL.red, PAL.black);
   text(ctx, "SCORE " + String(score).padStart(6, "0"), VW / 2 - 45, 120, 1, PAL.white, PAL.black);
   text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), VW / 2 - 53, 134, 1, PAL.goldL, PAL.black);
+  if (window.isPhoneUI) {
+    if (Math.floor(stateT / 24) % 2 === 0) {
+      const msg = "TAP TO TRY AGAIN";
+      text(ctx, msg, Math.floor(VW / 2 - (msg.length * 6 - 1) / 2), 166, 1, PAL.white, PAL.black);
+    }
+    return;
+  }
   text(ctx, "TIP: PRESS THE CHG BUTTON TO CHANGE YOUR NAME", VW / 2 - 152, 152, 1, "rgba(248,248,248,0.7)");
   if (Math.floor(stateT / 24) % 2 === 0) text(ctx, "PRESS ENTER TO TRY AGAIN", VW / 2 - 84, 176, 1, PAL.white, PAL.black);
 }
@@ -1236,7 +1260,14 @@ function drawWin() {
   text(ctx, playerName + " SAVED THE KINGDOM!", VW / 2 - 87, 102, 1, PAL.white, PAL.black);
   text(ctx, "FINAL SCORE " + String(score).padStart(6, "0"), VW / 2 - 52, 126, 1, PAL.white, PAL.black);
   text(ctx, "HIGH SCORE " + String(highScore).padStart(6, "0"), VW / 2 - 53, 140, 1, PAL.goldL, PAL.black);
-  if (Math.floor(stateT / 24) % 2 === 0) text(ctx, "PRESS ENTER FOR TITLE", VW / 2 - 72, 172, 1, PAL.white, PAL.black);
+  if (Math.floor(stateT / 24) % 2 === 0) {
+    if (window.isPhoneUI) {
+      const msg = "TAP FOR TITLE";
+      text(ctx, msg, Math.floor(VW / 2 - (msg.length * 6 - 1) / 2), 172, 1, PAL.white, PAL.black);
+    } else {
+      text(ctx, "PRESS ENTER FOR TITLE", VW / 2 - 72, 172, 1, PAL.white, PAL.black);
+    }
+  }
 }
 
 function renderTitle() {
@@ -1271,11 +1302,6 @@ function renderTitle() {
     ctx.drawImage(TILES.groundTop, x, gx);
     ctx.drawImage(TILES.groundFill, x, gx + T);
   }
-  const bob = Math.sin(frame / 30) * 2;            // hero cameo (left ground, below MODE button)
-  const cameo = HERO_SET.idle;
-  const cameoH = 54;
-  const cameoW = Math.round(cameo.width * (cameoH / cameo.height));
-  ctx.drawImage(cameo, Math.round(50 - cameoW / 2), Math.floor(gx - cameoH + bob), cameoW, cameoH);
 
   // giant bouncing logo, letter by letter
   const logo = "PIXEL HERO";
@@ -1284,6 +1310,43 @@ function renderTitle() {
     text(ctx, logo[i], 96 + i * 30, ly, 5, PAL.goldL, "#2a1050");
   }
   text(ctx, "A 16-BIT PLATFORMER", VW / 2 - 57, 53, 1, PAL.white, PAL.black);
+
+  if (window.isPhoneUI) {
+    const hImg = HERO_SET.idle;
+    const hH = 78;
+    const hW = Math.round(hImg.width * (hH / hImg.height));
+    const hX = Math.round(156 - hW / 2);
+    const hY = Math.floor(gx - hH + Math.sin(frame / 30) * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    ctx.fillRect(hX + 4, gx - 2, Math.max(12, hW - 8), 3);
+    ctx.drawImage(hImg, hX, hY, hW, hH);
+    const heroLbl = (typeof HERO_ROSTER !== "undefined" && HERO_ROSTER[CharacterData.hero])
+      ? HERO_ROSTER[CharacterData.hero].label : "HERO";
+    text(ctx, heroLbl, Math.round(156 - (heroLbl.length * 6 - 1) / 2), gx + 8, 1, PAL.goldL, PAL.black);
+
+    const mType = MonsterData.type === "koopa" ? "koopa" : "goomba";
+    const mSet = MONSTER_SPRITES[mType] || MONSTER_SPRITES.goomba || {};
+    const mWalk = mSet.walk || GOOMBA_F;
+    const mImg = mWalk[Math.floor(frame / 12) % mWalk.length];
+    const mH = mType === "koopa" ? 66 : 56;
+    const mW = Math.round(mImg.width * (mH / mImg.height));
+    const mX = Math.round(324 - mW / 2);
+    const mY = Math.floor(gx - mH + Math.sin(frame / 30 + Math.PI) * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    ctx.fillRect(mX + 6, gx - 2, Math.max(12, mW - 12), 3);
+    ctx.drawImage(mImg, mX, mY, mW, mH);
+    const monLbl = mType === "koopa" ? "KOOPA" : "GOOMBA";
+    text(ctx, monLbl, Math.round(324 - (monLbl.length * 6 - 1) / 2), gx + 8, 1, PAL.goldL, PAL.black);
+
+    text(ctx, "TAP TO SWAP", 208, gx + 20, 1, "rgba(255,255,255,0.65)", PAL.black);
+    return;
+  }
+
+  const bob = Math.sin(frame / 30) * 2;            // hero cameo (left ground, below MODE button)
+  const cameo = HERO_SET.idle;
+  const cameoH = 54;
+  const cameoW = Math.round(cameo.width * (cameoH / cameo.height));
+  ctx.drawImage(cameo, Math.round(50 - cameoW / 2), Math.floor(gx - cameoH + bob), cameoW, cameoH);
 
   if (touchUIOn) {
     const tapA = 0.55 + 0.45 * Math.abs(Math.sin(frame / 22));
@@ -1311,9 +1374,12 @@ function renderTitle() {
 window.G = {
   get player() { return player; }, get state() { return state; }, set state(v) { state = v; },
   get paused() { return paused; }, set paused(v) { paused = v; },
+  get muted() { return muted; }, set muted(v) { muted = !!v; },
   get lives() { return lives; }, set lives(v) { lives = v; },
-  get score() { return score; }, get coins() { return coinCount },
+  get score() { return score; }, get highScore() { return highScore; },
+  get coins() { return coinCount; },
   get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
+  get stateT() { return stateT; },
   get camX() { return camX; },
   get enemies() { return enemies; }, get items() { return items; }, get plants() { return plants; },
   get platforms() { return platforms; }, get podoboos() { return podoboos; },
@@ -1322,6 +1388,23 @@ window.G = {
   get playerName() { return playerName; }, set playerName(v) { playerName = v; },
   get namePopupOpen() { return namePopupOpen; },
   start: startGame, load: loadLevel,
+  beginFromTitle, openNamePopup, toggleFullscreen, touchTogglePause, onEnter, fitScreen,
+  goTitle() {
+    paused = false;
+    namePopupOpen = false;
+    nameModal.classList.add("hidden");
+    for (const k of Object.keys(keys)) keys[k] = false;
+    jumpEdge = false;
+    loadLevel(0);
+    state = TITLE;
+    stateT = 0;
+    SFX.pause();
+  },
+  toggleMute() {
+    initAudio();
+    muted = !muted;
+    if (!muted) { SFX.pause(); musicReset(); }
+  },
 };
 let last = 0, accum = 0;
 function frameLoop(t) {

@@ -187,6 +187,21 @@ function cpClick(e) {
   if (window.gameState !== 0) { cpPart = null; cpTarget = null; return; }
   initAudio();
   const p = canvasPoint(e);
+  if (window.isPhoneUI) {
+    if (window.WebcamAPI && window.WebcamAPI.getState() !== "idle") return;
+    if (cpRectHit(p, 108, 148, 96, 114)) {
+      cpCycleHero(1);
+      if (window.syncPhoneCustomizer) window.syncPhoneCustomizer();
+    } else if (cpRectHit(p, 276, 158, 96, 104)) {
+      MonsterData.type = MonsterData.type === "koopa" ? "goomba" : "koopa";
+      MonsterData.syncBoth = true;
+      applyMonsterData(MonsterData);
+      saveMonsterColors();
+      SFX.pause();
+      if (window.syncPhoneCustomizer) window.syncPhoneCustomizer();
+    }
+    return;
+  }
   // Hero roster switcher works in both manual and camera modes
   if (cpHeroSwitchHit(p)) {
     const dir = (cpRectHit(p, HERO_SW_BTN.x, HERO_SW_BTN.y, 18, HERO_SW_BTN.h)) ? -1 : 1;
@@ -238,7 +253,7 @@ function cpClick(e) {
 cpCanvas.addEventListener("click", cpClick);
 
 function cpMove(e) {
-  if (window.gameState !== 0) { cpHover = null; return; }
+  if (window.gameState !== 0 || window.isPhoneUI) { cpHover = null; return; }
   const p = canvasPoint(e);
   cpHover = null;
   if (cpHeroSwitchHit(p)) {
@@ -317,7 +332,7 @@ function drawSwatchColumn(side, panelX, panelW, title, titleX, boxX, boxSz, rowY
 }
 
 function drawColorPicker() {
-  if (window.gameState !== 0) { cpPart = null; cpTarget = null; window.cpPaletteOpen = false; return; }
+  if (window.gameState !== 0 || window.isPhoneUI) { cpPart = null; cpTarget = null; window.cpPaletteOpen = false; return; }
   drawHeroSwitcher();
   if (window.gameMode === "camera") { cpPart = null; cpTarget = null; window.cpPaletteOpen = false; return; }
   window.cpPaletteOpen = cpPart !== null;
@@ -355,3 +370,17 @@ function drawColorPicker() {
 function cpFrame() { requestAnimationFrame(cpFrame); drawColorPicker(); }
 function cpStart() { if (cpLoopOn) return; cpLoopOn = true; requestAnimationFrame(cpFrame); }
 addEventListener("DOMContentLoaded", cpStart);
+
+window.ColorPickerAPI = {
+  PICKER_COLORS,
+  MONSTER_PICKER_COLORS,
+  PART_ORDER,
+  PART_LABELS,
+  MPART_ORDER,
+  MPART_LABELS,
+  cycleHero: cpCycleHero,
+  applyHero: cpApply,
+  applyMonster: mcpApply,
+  saveHero: saveColors,
+  saveMonster: saveMonsterColors,
+};

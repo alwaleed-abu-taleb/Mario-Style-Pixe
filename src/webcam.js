@@ -129,6 +129,15 @@ function wcCapture() {
 // ---- input (canvas-only, like the color picker) ------------------------
 function wcClick(e) {
   if (window.gameState !== 0) return;               // title screen only
+  if (window.isPhoneUI) {
+    initAudio();
+    if (wcState === "live") {
+      const hit = wcBtnHit(canvasPoint(e));
+      if (hit === "cap") wcCapture();
+      else if (hit === "can") { SFX.bump(); wcClose(); }
+    }
+    return;
+  }
   if (window.gameMode === "manual") return;         // manual mode: no scanner
   initAudio();
   if (wcState === "live") {
@@ -142,7 +151,10 @@ function wcClick(e) {
 wcCanvas.addEventListener("click", wcClick);
 
 function wcMove(e) {
-  if (window.gameState !== 0 || window.gameMode === "manual") { wcScanHover = wcCapHover = wcCanHover = false; return; }
+  if (window.gameState !== 0 || (!window.isPhoneUI && window.gameMode === "manual") || (window.isPhoneUI && wcState !== "live")) {
+    wcScanHover = wcCapHover = wcCanHover = false;
+    return;
+  }
   const p = canvasPoint(e);
   let over = null;
   if (wcState === "live") over = wcBtnHit(p);
@@ -225,8 +237,8 @@ function drawWebcam() {
     if (wcState !== "idle" || wcDeniedUntil) { wcClose(); wcDeniedUntil = 0; }
     return;
   }
-  if (window.gameMode === "manual" && wcState !== "idle") wcClose();   // manual mode owns the title screen
-  if (wcState === "idle" && window.gameMode === "camera") drawScanButton();
+  if (!window.isPhoneUI && window.gameMode === "manual" && wcState !== "idle") wcClose();   // manual mode owns the title screen
+  if (wcState === "idle") { if (!window.isPhoneUI && window.gameMode === "camera") drawScanButton(); }
   else if (wcState === "opening") {
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, VW, VH);
     text(ctx, "OPENING CAMERA...", Math.floor(VW / 2 - 51), 128, 1, PAL.white, PAL.black);
@@ -262,3 +274,10 @@ function drawWebcam() {
 function wcFrame() { requestAnimationFrame(wcFrame); drawWebcam(); }
 function wcStart() { if (wcLoopOn) return; wcLoopOn = true; requestAnimationFrame(wcFrame); }
 addEventListener("DOMContentLoaded", wcStart);
+
+window.WebcamAPI = {
+  getState: () => wcState,
+  open: wcOpen,
+  capture: wcCapture,
+  close: wcClose,
+};

@@ -42,12 +42,12 @@ function msToggle() {
 
 // ---- input (canvas-only, like the color picker) ------------------------
 msCanvas.addEventListener("click", e => {
-  if (window.gameState !== 0) return;             // title screen only
+  if (window.gameState !== 0 || window.isPhoneUI) return;             // title screen only
   if (msRectHit(canvasPoint(e))) { initAudio(); msToggle(); }
 });
 
 msCanvas.addEventListener("mousemove", e => {
-  if (window.gameState !== 0) {
+  if (window.gameState !== 0 || window.isPhoneUI) {
     msHover = false;
     if (msCursorSet) { msCanvas.style.cursor = "default"; msCursorSet = false; }
     return;
@@ -67,7 +67,7 @@ function msOutline(x, y, w, h, col) {             // 1px box outline one pixel o
 }
 
 function drawModeButton() {
-  if (window.gameState !== 0) return;             // title screen only
+  if (window.gameState !== 0 || window.isPhoneUI) return;             // title screen only
   const b = MS_BTN;
   const label = "MODE: " + (msMode === "camera" ? "CAMERA" : "MANUAL");
   const pulse = 0.85 + 0.15 * Math.sin(frame / 48);
