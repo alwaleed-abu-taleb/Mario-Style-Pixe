@@ -14,7 +14,7 @@ A lightweight, zero-dependency 16-bit style browser platformer where **you** pai
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 - **4 Playable 16-Bit Heroes (`HERO`, `LUMA`, `ZEPHYR`, `SAGE`):** Play as your customizable **Main Hero** (`HERO`) or switch between 3 distinct preset adventurers (`LUMA`, `ZEPHYR`, `SAGE`) — each with full 6-frame animations (`idle`, `run1..3`, `jump`, `fall`) and real-time 5-part palette customization (`HEAD`, `HAIR`, `BODY`, `LEGS`, `SHOES`).
 - **Real-Time Hero & Monster Customizer:** Recolor every hero part and monster palette (`BODY`, `FACE`, `TRIM`, `EYES`) directly on the title screen with live dual preview (`Hero` + `Goomba` / `Koopa`) and per-hero `localStorage` persistence.
@@ -28,7 +28,7 @@ A lightweight, zero-dependency 16-bit style browser platformer where **you** pai
 
 ---
 
-## 🦸 Playable Heroes & Animations
+##  Playable Heroes & Animations
 
 Click `< HERO >` (or click the hero cameo / preview card on the title screen) to cycle through all 4 characters, or customize any of their 5 palette zones:
 
@@ -82,7 +82,7 @@ python vision_scanner.py templates/hero_template_printable.png --learn hero
 
 ---
 
-## 🚀 Quick Start
+##  Quick Start
 
 ### Play in Browser (Static / GitHub Pages)
 Serve the root folder with any static HTTP server:
