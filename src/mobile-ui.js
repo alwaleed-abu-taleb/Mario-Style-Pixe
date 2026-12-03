@@ -57,6 +57,209 @@
   const VW = 480, VH = 272;
   const mqCoarse = matchMedia("(pointer: coarse)");
 
+  // ---- 8-bit pixel-art SVG icon engine (replaces all chat emojis) ---------
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const PX_ICONS = {
+    heart: {
+      accent: "#ffd1e3",
+      rows: [
+        ".##...##.",
+        "#A##.####",
+        "#A#######",
+        "#########",
+        ".#######.",
+        "..#####..",
+        "...###...",
+        "....#....",
+      ],
+    },
+    home: {
+      rows: [
+        "....#....",
+        "...###...",
+        "..#####..",
+        ".#######.",
+        "#########",
+        ".#######.",
+        ".##...##.",
+        ".##...##.",
+      ],
+    },
+    pencil: {
+      accent: "#ffefad",
+      rows: [
+        "......#.",
+        ".....#A#",
+        "....#A#.",
+        "...###..",
+        "..###...",
+        ".###....",
+        ".##.....",
+        "#.......",
+      ],
+    },
+    soundOn: {
+      rows: [
+        "....#...#.",
+        "...##.#..#",
+        "#####..#.#",
+        "#####..#.#",
+        "#####..#.#",
+        "#####..#.#",
+        "...##.#..#",
+        "....#...#.",
+      ],
+    },
+    soundOff: {
+      accent: "#ff6a5c",
+      rows: [
+        "....#......",
+        "...##.A...A",
+        "#####..A.A.",
+        "#####...A..",
+        "#####..A.A.",
+        "#####.A...A",
+        "...##......",
+        "....#......",
+      ],
+    },
+    full: {
+      rows: [
+        "###..###",
+        "#......#",
+        "#......#",
+        "........",
+        "........",
+        "#......#",
+        "#......#",
+        "###..###",
+      ],
+    },
+    pause: {
+      rows: [
+        "##...##",
+        "##...##",
+        "##...##",
+        "##...##",
+        "##...##",
+        "##...##",
+        "##...##",
+        "##...##",
+      ],
+    },
+    play: {
+      rows: [
+        "##....",
+        "###...",
+        "####..",
+        "#####.",
+        "####..",
+        "###...",
+        "##....",
+      ],
+    },
+    arrowLeft: {
+      rows: [
+        "....##",
+        "...###",
+        "..####",
+        ".#####",
+        "######",
+        ".#####",
+        "..####",
+        "...###",
+        "....##",
+      ],
+    },
+    arrowRight: {
+      rows: [
+        "##....",
+        "###...",
+        "####..",
+        "#####.",
+        "######",
+        "#####.",
+        "####..",
+        "###...",
+        "##....",
+      ],
+    },
+    camera: {
+      accent: "#48e0ff",
+      rows: [
+        "...####...",
+        "##########",
+        "##......A#",
+        "##..AA..##",
+        "##..AA..##",
+        "##......##",
+        "##########",
+      ],
+    },
+    retry: {
+      rows: [
+        "..####..",
+        ".##..###",
+        "##....##",
+        "##...###",
+        "##......",
+        "##....##",
+        ".##..##.",
+        "..####..",
+      ],
+    },
+  };
+
+  function pxIcon(name, sizePx) {
+    const def = PX_ICONS[name];
+    if (!def) return document.createTextNode("");
+    const rows = def.rows;
+    const h = rows.length;
+    const w = rows[0].length;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "m-px-svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("height", String(sizePx || 14));
+    svg.setAttribute("width", String(Math.max(1, Math.round((sizePx || 14) * (w / h)))));
+    svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("aria-hidden", "true");
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      let x = 0;
+      while (x < w) {
+        const ch = row[x];
+        if (ch === ".") { x++; continue; }
+        let x2 = x + 1;
+        while (x2 < w && row[x2] === ch) x2++;
+        const r = document.createElementNS(SVG_NS, "rect");
+        r.setAttribute("x", String(x));
+        r.setAttribute("y", String(y));
+        r.setAttribute("width", String(x2 - x));
+        r.setAttribute("height", "1");
+        r.setAttribute("fill", ch === "A" && def.accent ? def.accent : "currentColor");
+        svg.appendChild(r);
+        x = x2;
+      }
+    }
+    return svg;
+  }
+
+  function setIconSlot(el, name, sizePx) {
+    if (!el) return;
+    el.innerHTML = "";
+    el.appendChild(pxIcon(name, sizePx));
+  }
+
+  function hydratePxIcons() {
+    const slots = document.querySelectorAll(".m-px-slot[data-icon]");
+    for (const slot of slots) {
+      const name = slot.getAttribute("data-icon");
+      const sz = parseInt(slot.getAttribute("data-size") || "14", 10) || 14;
+      setIconSlot(slot, name, sz);
+    }
+  }
+  hydratePxIcons();
+
   // Hide fullscreen button automatically where Fullscreen API is unsupported (e.g. iOS Safari)
   const canFullscreen = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
   if (!canFullscreen && btnFull) btnFull.style.display = "none";
@@ -397,14 +600,17 @@
 
   // ---- top utility bar & mute sync ------------------------------------------
   function syncMuteUI(muted) {
-    const ic = muted ? "&#128263;" : "&#128266;";
+    const iconName = muted ? "soundOff" : "soundOn";
     if (btnMute) {
-      const span = btnMute.querySelector(".m-ic");
-      if (span) span.innerHTML = ic;
+      setIconSlot(btnMute.querySelector(".m-ic"), iconName, 15);
       btnMute.classList.toggle("muted", !!muted);
     }
     if (mTitleMute) {
-      mTitleMute.innerHTML = muted ? "&#128263; SOUND OFF" : "&#128266; SOUND ON";
+      mTitleMute.innerHTML = "";
+      mTitleMute.appendChild(pxIcon(iconName, 13));
+      const sp = document.createElement("span");
+      sp.textContent = muted ? "SOUND OFF" : "SOUND ON";
+      mTitleMute.appendChild(sp);
       mTitleMute.classList.toggle("muted", !!muted);
     }
   }
@@ -533,28 +739,58 @@
     if (el) el.addEventListener("contextmenu", e => { if (window.isPhoneUI) e.preventDefault(); });
   }
 
+  // Prevent browser double-tap zoom, pinch zoom, and gesture zoom on mobile controls
+  if (controlsEl) {
+    const stopControlTouch = e => {
+      if (window.isPhoneUI && e.cancelable) e.preventDefault();
+    };
+    controlsEl.addEventListener("touchstart", stopControlTouch, { passive: false });
+    controlsEl.addEventListener("touchmove", stopControlTouch, { passive: false });
+    controlsEl.addEventListener("touchend", stopControlTouch, { passive: false });
+    controlsEl.addEventListener("touchcancel", stopControlTouch, { passive: false });
+  }
+  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(ev, e => {
+      if (window.isPhoneUI && e.cancelable) e.preventDefault();
+    }, { passive: false });
+  }
+  document.addEventListener("touchstart", e => {
+    if (window.isPhoneUI && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("touchmove", e => {
+    if (window.isPhoneUI && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("dblclick", e => {
+    if (!window.isPhoneUI) return;
+    const tag = e.target && e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA" && e.cancelable) e.preventDefault();
+  }, { passive: false });
+
   // ---- contextual pause / complete / over / win action bar ------------------
   function buildStateButtons(state, paused, canNext, muted) {
     if (!stateBar) return;
     stateBar.innerHTML = "";
-    const addBtn = (label, cls, fn) => {
+    const addBtn = (iconName, label, cls, fn) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "m-state-btn " + cls;
-      b.textContent = label;
+      if (iconName) b.appendChild(pxIcon(iconName, 12));
+      const sp = document.createElement("span");
+      sp.textContent = label;
+      b.appendChild(sp);
       b.addEventListener("click", () => { tapBuzz(8); fn(); });
       stateBar.appendChild(b);
     };
 
     if (state === 1 && paused) {
-      addBtn("▶ RESUME", "m-sb-gold", () => { if (window.G) window.G.touchTogglePause(); });
-      addBtn(muted ? "🔇 MUSIC OFF" : "🔊 MUSIC ON", "m-sb-blue", () => { if (window.G) window.G.toggleMute(); });
-      addBtn("⌂ TITLE", "m-sb-dark", () => { if (window.G) window.G.goTitle(); });
+      addBtn("play", "RESUME", "m-sb-gold", () => { if (window.G) window.G.touchTogglePause(); });
+      addBtn(muted ? "soundOff" : "soundOn", muted ? "MUSIC OFF" : "MUSIC ON", "m-sb-blue", () => { if (window.G) window.G.toggleMute(); });
+      addBtn("home", "TITLE", "m-sb-dark", () => { if (window.G) window.G.goTitle(); });
     } else if (state === 3 && canNext) {
-      addBtn("▶ NEXT LEVEL", "m-sb-gold", () => { if (window.G) window.G.onEnter(); });
+      addBtn("play", "NEXT LEVEL", "m-sb-gold", () => { if (window.G) window.G.onEnter(); });
     } else if (state === 5 || state === 6) {
-      addBtn(state === 5 ? "↻ TRY AGAIN" : "▶ PLAY AGAIN", "m-sb-gold", () => { if (window.G) window.G.onEnter(); });
-      addBtn("⌂ TITLE", "m-sb-dark", () => { if (window.G) window.G.goTitle(); });
+      addBtn(state === 5 ? "retry" : "play", state === 5 ? "TRY AGAIN" : "PLAY AGAIN", "m-sb-gold", () => { if (window.G) window.G.onEnter(); });
+      addBtn("home", "TITLE", "m-sb-dark", () => { if (window.G) window.G.goTitle(); });
     }
     const has = stateBar.childElementCount > 0;
     stateBar.classList.toggle("show", has);
@@ -622,9 +858,8 @@
       // Clear held movement buttons whenever play stops or pauses
       if (st !== 1 || paused) clearAllTouchInputs();
       if (btnPause) {
-        const ic = btnPause.querySelector(".m-ic");
+        setIconSlot(btnPause.querySelector(".m-ic"), paused ? "play" : "pause", 13);
         const lbl = btnPause.querySelector(".m-lbl");
-        if (ic) ic.innerHTML = paused ? "&#9654;" : "&#9208;";
         if (lbl) lbl.textContent = paused ? "PLAY" : "PAUSE";
       }
       buildStateButtons(st, paused, canNext, muted);

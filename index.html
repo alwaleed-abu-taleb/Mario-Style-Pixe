@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>PIXEL HERO — 16-bit Platformer</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <canvas id="game" width="480" height="272" tabindex="0"></canvas>
@@ -42,21 +42,21 @@
 <!-- Mobile-only Pocket Arcade UI (strictly active under html.phone-mode) -->
 <div id="phoneTopBar" aria-hidden="true">
   <div class="m-top-group">
-    <button id="mBtnHome" class="m-util-btn" type="button" aria-label="Back to title"><span class="m-ic">&#8962;</span><span class="m-lbl">TITLE</span></button>
-    <button id="mBtnName" class="m-util-btn" type="button" aria-label="Change player name"><span class="m-ic">&#9998;</span><span class="m-lbl">NAME</span></button>
+    <button id="mBtnHome" class="m-util-btn" type="button" aria-label="Back to title"><span class="m-ic m-px-slot" data-icon="home" data-size="14"></span><span class="m-lbl">TITLE</span></button>
+    <button id="mBtnName" class="m-util-btn" type="button" aria-label="Change player name"><span class="m-ic m-px-slot" data-icon="pencil" data-size="14"></span><span class="m-lbl">NAME</span></button>
   </div>
   <div class="m-top-group">
-    <button id="mBtnMute" class="m-util-btn" type="button" aria-label="Toggle sound"><span class="m-ic">&#128266;</span></button>
-    <button id="mBtnFull" class="m-util-btn" type="button" aria-label="Fullscreen"><span class="m-ic">&#9974;</span></button>
-    <button id="mBtnPause" class="m-util-btn m-util-pause" type="button" aria-label="Pause game"><span class="m-ic">&#9208;</span><span class="m-lbl">PAUSE</span></button>
+    <button id="mBtnMute" class="m-util-btn" type="button" aria-label="Toggle sound"><span class="m-ic m-px-slot" data-icon="soundOn" data-size="15"></span></button>
+    <button id="mBtnFull" class="m-util-btn" type="button" aria-label="Fullscreen"><span class="m-ic m-px-slot" data-icon="full" data-size="14"></span></button>
+    <button id="mBtnPause" class="m-util-btn m-util-pause" type="button" aria-label="Pause game"><span class="m-ic m-px-slot" data-icon="pause" data-size="13"></span><span class="m-lbl">PAUSE</span></button>
   </div>
 </div>
 
 <div id="phoneTitleDeck" aria-hidden="true">
-  <div id="mTitleMsg">There is no Mario, You are Mario &#10084;&#65039;</div>
+  <div id="mTitleMsg"><span>There is no Mario, You are Mario</span><span class="m-px-slot m-heart-ic" data-icon="heart" data-size="14"></span></div>
   <div id="mPlayRow">
     <input id="mNameInput" maxlength="12" placeholder="Enter your name..." autocomplete="off" spellcheck="false" enterkeyhint="go">
-    <button id="mStartBtn" type="button">&#9654; START GAME</button>
+    <button id="mStartBtn" type="button"><span class="m-px-slot" data-icon="play" data-size="12"></span><span>START GAME</span></button>
   </div>
   <div id="mCustomizer">
     <div class="m-tabs" role="tablist">
@@ -66,18 +66,18 @@
     </div>
     <div id="mPaneHero" class="m-pane active">
       <div class="m-stepper">
-        <button id="mHeroPrev" class="m-step-btn" type="button" aria-label="Previous hero">&#9664;</button>
+        <button id="mHeroPrev" class="m-step-btn" type="button" aria-label="Previous hero"><span class="m-px-slot" data-icon="arrowLeft" data-size="13"></span></button>
         <div id="mHeroLabel" class="m-step-title">HERO</div>
-        <button id="mHeroNext" class="m-step-btn" type="button" aria-label="Next hero">&#9654;</button>
+        <button id="mHeroNext" class="m-step-btn" type="button" aria-label="Next hero"><span class="m-px-slot" data-icon="arrowRight" data-size="13"></span></button>
       </div>
       <div id="mHeroParts" class="m-parts"></div>
       <div id="mHeroSwatches" class="m-swatches"></div>
     </div>
     <div id="mPaneMonster" class="m-pane">
       <div class="m-stepper">
-        <button id="mMonPrev" class="m-step-btn" type="button" aria-label="Previous monster">&#9664;</button>
+        <button id="mMonPrev" class="m-step-btn" type="button" aria-label="Previous monster"><span class="m-px-slot" data-icon="arrowLeft" data-size="13"></span></button>
         <div id="mMonLabel" class="m-step-title">GOOMBA</div>
-        <button id="mMonNext" class="m-step-btn" type="button" aria-label="Next monster">&#9654;</button>
+        <button id="mMonNext" class="m-step-btn" type="button" aria-label="Next monster"><span class="m-px-slot" data-icon="arrowRight" data-size="13"></span></button>
       </div>
       <div id="mMonParts" class="m-parts"></div>
       <div id="mMonSwatches" class="m-swatches"></div>
@@ -85,14 +85,14 @@
     <div id="mPaneCamera" class="m-pane">
       <div class="m-cam-card">
         <p class="m-cam-desc">Color a paper template, then scan it to bring your hero or monster into the game.</p>
-        <button id="mScanBtn" type="button">&#128247; SCAN TEMPLATE</button>
+        <button id="mScanBtn" type="button"><span class="m-px-slot" data-icon="camera" data-size="16"></span><span>SCAN TEMPLATE</span></button>
         <div id="mCamNote" class="m-cam-note">Camera permission &amp; local scan server required.</div>
       </div>
     </div>
   </div>
   <div id="mTitleFoot">
     <span id="mHighScore">HIGH SCORE 000000</span>
-    <button id="mTitleMute" type="button" aria-label="Toggle sound">&#128266; SOUND ON</button>
+    <button id="mTitleMute" type="button" aria-label="Toggle sound"><span class="m-px-slot" data-icon="soundOn" data-size="13"></span><span>SOUND ON</span></button>
   </div>
 </div>
 
@@ -107,12 +107,12 @@
   <div class="m-brand">PIXEL HERO</div>
   <div class="m-pad-row">
     <div id="phoneDpad" role="group" aria-label="Directional pad">
-      <button id="mBtnLeft" class="m-pad-btn m-dpad-btn" type="button" aria-label="Move left">&#9664;</button>
-      <button id="mBtnRight" class="m-pad-btn m-dpad-btn" type="button" aria-label="Move right">&#9654;</button>
+      <button id="mBtnLeft" class="m-pad-btn m-dpad-btn" type="button" aria-label="Move left"><span class="m-px-slot" data-icon="arrowLeft" data-size="22"></span></button>
+      <button id="mBtnRight" class="m-pad-btn m-dpad-btn" type="button" aria-label="Move right"><span class="m-px-slot" data-icon="arrowRight" data-size="22"></span></button>
     </div>
     <button id="mBtnJump" class="m-pad-btn m-jump-btn" type="button" aria-label="Jump">JUMP</button>
   </div>
-  <div class="m-rotate-hint">&#8635; Rotate phone for widescreen</div>
+  <div class="m-rotate-hint"><span class="m-px-slot" data-icon="retry" data-size="11"></span><span>Rotate phone for widescreen</span></div>
 </div>
 
 <script src="src/assets.js?v=8"></script>
@@ -127,6 +127,6 @@
 <script src="src/scan-bridge.js?v=9"></script>
 <script src="src/ws-controller.js?v=7"></script>
 <script src="src/game.js?v=12"></script>
-<script src="src/mobile-ui.js?v=1"></script>
+<script src="src/mobile-ui.js?v=2"></script>
 </body>
 </html>
